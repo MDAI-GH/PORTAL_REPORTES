@@ -5,47 +5,45 @@ Manager o desde planillas propias; la app los lee **en el navegador** (SheetJS),
 un almacenamiento compartido (todo el equipo ve la misma versión) y muestra para cada informe dos
 pestañas: **Informes** (tablas y gráficos) y **Base de datos** (tabla completa con filtros).
 
-Stack: React 19 + Vite + TypeScript · CSS propio con variables (tema claro/oscuro) · SheetJS ·
-Supabase (Postgres + Auth) · Vitest.
+Es un **sitio estático en HTML + CSS + JavaScript**, sin compilación ni dependencias de npm:
+`index.html`, `css/styles.css` y los scripts de `js/`. SheetJS va incluido en `js/vendor/`; Supabase
+se carga desde CDN solo si está configurado. Tema claro/oscuro con variables CSS.
 
 ## Módulos
 
-| Menú | Módulo | Archivo | Carga |
+| Menú | Archivo JS | Excel | Carga |
 |---|---|---|---|
-| Tesorería › Proveedores | `src/modules/proveedores` | `Informe_Proveedores_dd.mm.xlsx` (hoja “Cuenta corriente”) | un archivo |
-| Tesorería › Pagos | `src/modules/pagos` | `Registro_Pagos_*.xlsx` (hoja “Informe Pago”) | un archivo |
-| Contabilidad › Cuentas Relacionadas | `src/modules/cuentas-relacionadas` | `110712_al_dd.mm.xlsx`, `210502_…`, `210503_…` | 1 a 3 archivos; cada uno reemplaza solo su cuenta |
-| Tesorería › Facturación y Cobranza | `src/modules/facturacion` | `Contratos_Ltda_V*.xlsm` (hoja “Base”) | un archivo |
-| Tesorería › Cierre de Saldos | `src/modules/cierre-saldos` | `NN._Informe_de_Cierre_Saldos_<Mes>_<Año>.xlsx` | varios archivos; histórico acumulativo |
+| Tesorería › Proveedores | `js/modules/proveedores.js` | `Informe_Proveedores_dd.mm.xlsx` (hoja “Cuenta corriente”) | un archivo |
+| Tesorería › Pagos | `js/modules/pagos.js` | `Registro_Pagos_*.xlsx` (hoja “Informe Pago”) | un archivo |
+| Contabilidad › Cuentas Relacionadas | `js/modules/cuentas-relacionadas.js` | `110712_al_dd.mm.xlsx`, `210502_…`, `210503_…` | 1 a 3 archivos; cada uno reemplaza solo su cuenta |
+| Tesorería › Facturación y Cobranza | `js/modules/facturacion.js` | `Contratos_Ltda_V*.xlsm` (hoja “Base”) | un archivo |
+| Tesorería › Cierre de Saldos | `js/modules/cierre-saldos.js` | `NN._Informe_de_Cierre_Saldos_<Mes>_<Año>.xlsx` | varios archivos; histórico acumulativo |
 
 Los demás ítems del menú muestran “Pronto”.
 
-## Correr en local
+## Abrir en local
 
-Requiere Node 20 o superior.
-
-```bash
-npm install
-```
+Basta con abrir `index.html` en el navegador (doble clic). También se puede servir la carpeta:
 
 ```bash
-npm run dev
+python3 -m http.server 8080
 ```
 
-Sin variables de entorno la app funciona en **modo local**: no pide inicio de sesión, el usuario es
-editor y las bases se guardan solo en ese navegador (IndexedDB). Sirve para probar y desarrollar.
+y entrar a `http://localhost:8080`. Sin configurar Supabase la app funciona en **modo local**: no pide
+inicio de sesión, el usuario es editor y las bases se guardan solo en ese navegador (IndexedDB).
 
-Pruebas (los parsers leen los Excel de `muestras/` y verifican las cifras de control):
+Pruebas (Node 20 o superior, sin instalar nada; leen los Excel de `muestras/` y verifican las cifras de control):
 
 ```bash
 npm test
 ```
 
-Compilar para producción (genera `dist/`, sitio estático):
+## Publicar (GitHub Pages)
 
-```bash
-npm run build
-```
+El repositorio ya tiene la estructura de un sitio de GitHub Pages (`index.html` en la raíz y
+`.nojekyll`). En **Settings → Pages**, elegir *Deploy from a branch*, rama `main`, carpeta `/ (root)`.
+Todas las rutas son relativas y la navegación usa `#`, así que también sirve en cualquier servidor
+web estático (Netlify, Azure Static Web Apps, IIS, Apache…).
 
 ## Configurar Supabase (almacenamiento compartido y usuarios)
 
@@ -61,25 +59,19 @@ npm run build
 3. Opcional: restringir el dominio de correo en el servidor:
    `insert into public.configuracion values ('dominio_correo', 'miempresa.cl');`
 4. En **Authentication → URL Configuration**, agregar la URL donde se publique la app (para el enlace mágico).
-5. Copiar `.env.example` a `.env.local` y completar:
+5. Completar `js/config.js`:
 
-   | Variable | Descripción |
+   | Campo | Descripción |
    |---|---|
-   | `VITE_SUPABASE_URL` | URL del proyecto (Settings → API) |
-   | `VITE_SUPABASE_ANON_KEY` | clave pública *anon* |
-   | `VITE_DOMINIO_CORREO` | dominio permitido en la pantalla de ingreso (ej. `miempresa.cl`); vacío = cualquiera |
+   | `supabaseUrl` | URL del proyecto (Settings → API) |
+   | `supabaseAnonKey` | clave pública *anon* (es pública por diseño; la seguridad la dan las políticas RLS) |
+   | `dominioCorreo` | dominio permitido en la pantalla de ingreso (ej. `miempresa.cl`); vacío = cualquiera |
 
 6. Dar rol editor a quienes cargan bases:
    `update public.perfiles set rol = 'editor' where email = 'persona@miempresa.cl';`
 
 El ingreso es con **enlace mágico** al correo corporativo. Los lectores ven todo; el botón
 “Cargar base actualizada” aparece deshabilitado para ellos.
-
-## Desplegar
-
-`npm run build` genera un sitio estático en `dist/` (rutas con hash, sin configuración de servidor).
-Se puede publicar en Netlify, Vercel, Cloudflare Pages, Azure Static Web Apps o cualquier servidor
-web interno. Definir las variables `VITE_*` en el servicio de build.
 
 ## Cómo funciona la carga
 
@@ -96,17 +88,19 @@ Excel se lee con `raw: true` (sin `cellDates`) y las fechas seriales se conviert
 
 ## Agregar un informe nuevo
 
-1. Crear `src/modules/<id>/` con:
-   - `parser.ts`: recibe el `WorkBook` y devuelve `{ rows, resumen }` (usar `findTable` de `src/lib/excel.ts`).
-   - `calc.ts`: cálculos puros (fáciles de probar).
-   - `Report.tsx`: la vista de informes (recibe `data` y `goBase(filtros)`).
-   - `index.tsx`: exporta un `ModuleDef` (ver `src/modules/types.ts`) con filtros, columnas, conteo y modo de carga.
-2. Registrarlo en `MODULES` de `src/modules/registry.ts` con el mismo id del menú (deja de mostrar “Pronto”).
-3. Agregar pruebas en `tests/<id>.test.ts`.
+1. Crear `js/modules/<id>.js` siguiendo uno existente. El archivo llama a `MDA.registerModule({...})` con:
+   - `id` (el mismo del menú en `js/app.js`; deja de mostrar “Pronto”), `label`, `hint` y `upload` (`single`, `accounts` o `history`),
+   - `parse(wb, nombreArchivo)`: devuelve `{ rows, resumen }` (usar `MDA.X.findTable`),
+   - `report: { init(), render(data, estado), onChange?, actions? }`: la vista de informes como HTML.
+     Los controles se conectan con atributos: `data-k` (campo del estado), `data-v` (valor de un botón),
+     `data-go` (fila que abre la base filtrada) y `data-act` (acción),
+   - `base`: filtros, columnas, conteo y orden de la pestaña Base de datos.
+2. Agregar `<script src="js/modules/<id>.js"></script>` en `index.html` (antes de `js/app.js`).
+3. Agregar pruebas en `tests/<id>.test.mjs`.
 
 ## Validación con los archivos de ejemplo
 
-`npm test` verifica (con los Excel de `muestras/`):
+`npm test` (o `node --test tests/*.test.mjs`) verifica (con los Excel de `muestras/`):
 
 | Módulo | Resultado |
 |---|---|
@@ -130,14 +124,20 @@ Excel se lee con `raw: true` (sin `cellDates`) y las fechas seriales se conviert
 ## Estructura
 
 ```
-src/
-  App.tsx                layout, rutas (#modulo / #modulo-base), carga y guardado
-  components/            barra lateral, tema, diálogo de carga, base de datos genérica, UI
-  config/proyectos.ts    fichas de proyecto (Facturación)
-  lib/                   excel (SheetJS), formatos es-CL, fecha de corte, carga
-  modules/               un directorio por informe + registry.ts
-  storage/               Supabase y modo local (IndexedDB)
+index.html               página única; carga los scripts en orden
+css/styles.css           estilos y tema claro/oscuro
+js/config.js             configuración de Supabase (vacía = modo local)
+js/vendor/               SheetJS (xlsx.full.min.js)
+js/lib/                  formatos es-CL, lectura de Excel, fecha de corte
+js/ui.js                 piezas de interfaz (tarjetas, KPI, barras, tablas), avisos
+js/storage.js            Supabase y modo local (IndexedDB)
+js/upload.js             lectura de archivos y armado de la base
+js/base-view.js          pestaña Base de datos (filtros, orden, páginas, copiar a Excel)
+js/proyectos.js          fichas de proyecto (Facturación)
+js/modules/              un archivo por informe
+js/app.js                menú, rutas (#modulo / #modulo-base), sesión, carga y guardado
+assets/                  logo y logos de proyectos
 supabase/migrations/     esquema, RLS y función de guardado
-tests/                   pruebas de cifras de control
+tests/                   pruebas de cifras de control (node --test)
 muestras/                Excel de ejemplo (no versionados)
 ```
