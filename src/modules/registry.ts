@@ -1,4 +1,5 @@
 import type { ModuleDef, SectionId } from './types'
+import { cuentasRelacionadas } from './cuentas-relacionadas'
 import { pagos } from './pagos'
 import { proveedores } from './proveedores'
 
@@ -7,7 +8,7 @@ import { proveedores } from './proveedores'
  * (parser, filtros, columnas de la base y vista de informes), exportar un ModuleDef
  * y agregarlo aquí. El ítem del menú con el mismo id deja de mostrar “Pronto”.
  */
-export const MODULES: ModuleDef[] = [proveedores, pagos]
+export const MODULES: ModuleDef[] = [proveedores, pagos, cuentasRelacionadas]
 
 export const MODS: Record<string, ModuleDef> = Object.fromEntries(MODULES.map((m) => [m.id, m]))
 
