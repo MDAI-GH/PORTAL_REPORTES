@@ -1324,3 +1324,11 @@ table.mx tr.sub td:first-child {
   font-weight: 700;
   color: var(--acc);
 }
+.sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
