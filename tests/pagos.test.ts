@@ -57,5 +57,9 @@ describe.skipIf(!sample(FILE))('Pagos · cifras de control (' + FILE + ')', () =
     expect(round(t.t)).toBe(37338070171)
     expect(round(t.pen)).toBe(round(rows.filter((r) => r.est === 'PENDIENTE').reduce((s, r) => s + r.monto, 0)))
     expect(t.otr).toBe(0)
+    // el total pendiente cuadra con la celda “TOTAL REGISTRADO” de la misma hoja
+    const grid = XLSX.utils.sheet_to_json<unknown[]>(wb!.Sheets['Informe Pago'], { header: 1, raw: true, defval: null })
+    const reg = grid.find((r) => r && r.includes('TOTAL REGISTRADO'))!
+    expect(round(t.pen)).toBe(reg[reg.indexOf('TOTAL REGISTRADO') + 1])
   })
 })

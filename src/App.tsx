@@ -236,10 +236,7 @@ export default function App() {
                 type="button"
                 disabled={!canEdit}
                 title={canEdit ? undefined : 'Solo los usuarios con rol editor pueden cargar bases'}
-                onClick={() => {
-                  fileInput.current!.multiple = !!multi
-                  fileInput.current!.click()
-                }}
+                onClick={() => fileInput.current?.click()}
               >
                 <UploadIcon />
                 Cargar base actualizada
@@ -297,6 +294,7 @@ export default function App() {
         ref={fileInput}
         type="file"
         accept=".xlsx,.xlsm,.xls"
+        multiple={!!multi}
         hidden
         onChange={(e) => {
           const fl = [...(e.target.files || [])]

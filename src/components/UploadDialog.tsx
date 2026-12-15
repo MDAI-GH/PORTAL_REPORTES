@@ -41,7 +41,7 @@ export function UploadDialog({ mod, pending, onCancel, onSave }: { mod: ModuleDe
     mod.upload === 'accounts'
       ? 'Confirma la cuenta de cada archivo. Las cuentas que no subas ahora se mantienen como están.'
       : mod.upload === 'history'
-        ? 'Los meses de ' + (pending.items.length > 1 ? 'los archivos' : 'el archivo') + ' se agregan al histórico; si un mes ya existe, prevalece el archivo cuyo último mes es más reciente.'
+        ? 'Los meses ' + (pending.items.length > 1 ? 'de los archivos' : 'del archivo') + ' se agregan al histórico; si un mes ya existe, prevalece el archivo cuyo último mes es más reciente.'
         : null
 
   return (

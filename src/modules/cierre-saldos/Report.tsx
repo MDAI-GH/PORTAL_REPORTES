@@ -6,7 +6,7 @@ import type { ReportProps } from '../types'
 import { conv, mesAnterior, mismoMesAnoAnterior, porEmpresa, sinMovimiento, sumMes, type Moneda } from './calc'
 import type { CsRow, Indicadores } from './parser'
 
-const GC: Record<string, string> = { Gestora: '#9DB6E3', Inmobiliaria: 'var(--acc)' }
+const GC: Record<string, string> = { Gestora: 'var(--gest)', Inmobiliaria: 'var(--acc)' }
 const gColor = (g: string, i: number) => GC[g] || ['#E39B4F', '#16A34A'][i % 2]
 
 export function CierreSaldosReport({ data, goBase }: ReportProps<CsRow>) {

@@ -21,6 +21,7 @@
   --t4: #c2410c;
   --pv-h: #d9f0c4;
   --pv-hi: #2d5016;
+  --gest: #9db6e3;
   --ok-bg: #dcfce7;
   --ok-fg: #166534;
   --pe-bg: #ffedd5;
@@ -41,6 +42,7 @@
   --trk: #22324e;
   --trkb: #34476a;
   --t0: #3a4a66;
+  --gest: #5eead4;
   --pv-h: #22381a;
   --pv-hi: #bde5a0;
   --ok-bg: #14361f;
@@ -486,7 +488,7 @@ main {
   display: block;
 }
 .k6 {
-  grid-template-columns: repeat(auto-fit, minmax(175px, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
 }
 .k6 .kpi > b {
   font-size: 22px;
