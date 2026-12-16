@@ -172,11 +172,14 @@
    */
   function situaciones(v) {
     const s = new Set()
-    const monto = { sindoc: { prov: 0, hon: 0 }, reclas: { prov: 0, hon: 0 } }
+    const monto = { cruzar: { prov: 0, hon: 0 }, sindoc: { prov: 0, hon: 0 }, reclas: { prov: 0, hon: 0 } }
     for (const p of PAIRS) {
       const other = PAIRS.find((x) => x !== p)
       const ant = v[p.ant] > EPS
-      if (ant && v[p.deuda] > EPS) s.add('cruzar')
+      if (ant && v[p.deuda] > EPS) {
+        s.add('cruzar')
+        monto.cruzar[p.k] += v[p.ant]
+      }
       else if (ant && v[other.deuda] > EPS) {
         s.add('reclas')
         monto.reclas[p.k] += v[p.ant]
@@ -207,6 +210,141 @@
       .filter((a) => CODES.some((c) => Math.abs(a.v[c]) > EPS))
   }
 
+
+  // ---------- gráficos (HTML/CSS; cada marca tiene title y el detalle vive en las tablas de abajo) ----------
+  /** Monto abreviado para etiquetas de gráficos: $2.532 MM · $914 mil · $4.000 */
+  function mm(v) {
+    const a = Math.abs(v)
+    const sg = v < 0 ? '-' : ''
+    if (a >= 1e6) return sg + '$' + (a / 1e6).toLocaleString('es-CL', { maximumFractionDigits: a < 1e7 ? 1 : 0 }) + ' MM'
+    if (a >= 1e3) return sg + '$' + Math.round(a / 1e3).toLocaleString('es-CL') + ' mil'
+    return F.money(v)
+  }
+  const AP_COLORS = { cruzar: 'var(--ap-cruzar)', sindoc: 'var(--ap-sindoc)', reclas: 'var(--ap-reclas)' }
+
+  /** Cobertura: por naturaleza, la deuda documentada dividida en cubierto con anticipos + deuda neta. */
+  function chartCobertura(tot, pairs) {
+    // cada fila es un medidor propio (0–100 % de su deuda): proveedores y honorarios difieren en órdenes de magnitud
+    const row = (p, total) => {
+      const d = Math.max(0, total ? tot.deuda : tot[p.deuda])
+      const a = Math.max(0, total ? tot.ant : tot[p.ant])
+      const max = Math.max(d, a, 1)
+      const cub = Math.min(a, d)
+      const neto = d - cub
+      const exceso = a - cub
+      const w = (v) => (v / max) * 100
+      const t = `${total ? 'Total' : p.label}: deuda ${F.money(d)} · cubierto con anticipos ${F.money(cub)} (${F.pct(cub, d)}) · deuda neta ${F.money(d - a)}`
+      return `<div class="ap-mrow" title="${esc(t)}">
+        <div class="ap-mname"><b>${total ? 'Total' : p.label}</b><small>${total ? 'deuda − anticipos' : p.deuda + ' − ' + p.ant}</small></div>
+        <div class="ap-mbar" role="img" aria-label="${esc(t)}">
+          ${cub > EPS ? `<i class="ap-cub" style="width:${w(cub)}%"></i>` : ''}${neto > EPS ? `<i class="ap-net" style="width:${w(neto)}%"></i>` : ''}${exceso > EPS ? `<i class="ap-exc" style="width:${w(exceso)}%"></i>` : ''}
+        </div>
+        <div class="ap-mval"><b>${mm(d - a)}</b><small>${d > EPS ? F.pct(cub, d) + ' cubierto' : 'sin deuda'}</small></div>
+      </div>`
+    }
+    const exc = pairs.some((p) => tot[p.ant] > tot[p.deuda] + EPS) || tot.ant > tot.deuda + EPS
+    return U.card(
+      { title: 'Cobertura de la deuda con anticipos', sub: 'Cada barra es el 100 % de la deuda documentada: cuánto ya está pagado con anticipos y cuánto queda por pagar' },
+      `<div class="ap-meter">${pairs.map((p) => row(p)).join('')}${pairs.length > 1 ? `<div class="ap-mtot">${row(pairs[0], true)}</div>` : ''}</div>` +
+        U.legend([
+          { color: 'var(--ap-cub)', label: 'Cubierto con anticipos' },
+          { color: 'var(--ap-net)', label: 'Deuda neta por pagar' },
+          ...(exc ? [{ color: 'var(--ap-sindoc)', label: 'Anticipos que exceden la deuda' }] : []),
+        ]),
+    )
+  }
+
+  /** Estado de los anticipos: barra segmentada alta + lista con monto, terceros y acción. */
+  function chartAnticipos(st) {
+    const parts = [
+      { k: 'cruzar', label: 'Por aplicar', act: 'Tienen documento: aplicar el anticipo contra la factura o boleta' },
+      { k: 'sindoc', label: 'Sin documento', act: 'Solicitar el documento tributario al tercero' },
+      { k: 'reclas', label: 'Revisar clasificación', act: 'El documento está en la otra cuenta: reclasificar' },
+    ].map((x) => ({ ...x, v: st[x.k].v, n: st[x.k].n }))
+    const total = parts.reduce((s, x) => s + x.v, 0)
+    if (total < EPS) return U.card({ title: 'Estado de los anticipos entregados' }, '<p class="note">No hay anticipos con saldo para estos filtros.</p>')
+    const bar = `<div class="ap-tall" role="img" aria-label="${esc('Anticipos: ' + parts.map((x) => `${x.label} ${F.money(x.v)} (${F.pct(x.v, total)})`).join(', '))}">${parts
+      .filter((x) => x.v > EPS)
+      .map((x) => {
+        const sh = x.v / total
+        return `<div style="flex:${sh} 1 0;background:${AP_COLORS[x.k]}" title="${esc(`${x.label}: ${F.money(x.v)} · ${F.pct(x.v, total)} · ${x.n} terceros`)}">${sh > 0.12 ? `<span>${F.pct(x.v, total)}</span>` : ''}</div>`
+      })
+      .join('')}</div>`
+    const list = parts
+      .map(
+        (x) => `<button type="button" class="ap-li" data-k="sit" data-v="${x.k}" title="Filtrar el Análisis por tercero (al final)">
+          <i style="background:${AP_COLORS[x.k]}"></i><span><b>${x.label}</b><small>${esc(x.act)}</small></span><span class="ap-li-v"><b>${F.money(x.v)}</b><small>${F.int(x.n)} terceros</small></span></button>`,
+      )
+      .join('')
+    return U.card({ title: 'Estado de los anticipos entregados', sub: F.money(total) + ' en anticipos · clic en un estado para filtrar el análisis por tercero' }, bar + `<div class="ap-list">${list}</div>`)
+  }
+
+  /** Barras horizontales ordenadas (una sola tonalidad), con el monto al final de la barra. */
+  function chartRanking({ title, sub, items, color, empty }) {
+    if (!items.length) return U.card({ title, sub }, `<p class="note">${empty}</p>`)
+    const max = Math.max(...items.map((x) => x.v), 1)
+    return U.card(
+      { title, sub },
+      `<div class="ap-rank">${items
+        .map(
+          (x) => `<button type="button" class="ap-rrow" data-go="${U.json(x.go)}" title="${esc(x.title)}">
+            <span class="ap-rname">${esc(x.name)}<small>${esc(x.sub)}</small></span>
+            <span class="ap-trk"><i style="left:0;width:${(x.v / max) * 100}%;background:${color}"></i><b style="left:calc(${(x.v / max) * 100}% + 6px)">${mm(x.v)}</b></span></button>`,
+        )
+        .join('')}</div>`,
+    )
+  }
+
+  /** Barras divergentes desde cero: deuda neta (azul, a la derecha) o anticipos mayores que la deuda (naranjo, a la izquierda). */
+  function chartEmpresas(byEmp, key, limit = 12) {
+    const list = byEmp.filter((a) => Math.abs(a.v[key]) > EPS).sort((x, y) => Math.abs(y.v[key]) - Math.abs(x.v[key]))
+    const top = list.slice(0, limit).sort((x, y) => y.v[key] - x.v[key])
+    if (!top.length) return ''
+    // una sola escala: el cero queda donde corresponde según el mayor negativo y el mayor positivo
+    const negMax = Math.max(0, ...top.map((a) => -a.v[key]))
+    const posMax = Math.max(0, ...top.map((a) => a.v[key]))
+    const span = negMax + posMax || 1
+    const z = (negMax / span) * 100
+    const hasNeg = negMax > EPS
+    const rest = list.length - top.length
+    const row = (a) => {
+      const v = a.v[key]
+      const w = (Math.abs(v) / span) * 100
+      const t = `${a.k}: deuda ${F.money(a.v.deuda)} · anticipos ${F.money(a.v.ant)} · deuda neta ${F.money(v)}`
+      const mark =
+        v >= 0
+          ? `<i class="pos" style="left:${z}%;width:${w}%"></i><b style="left:calc(${z + w}% + 6px)">${mm(v)}</b>`
+          : `<i class="neg" style="left:${z - w}%;width:${w}%"></i><b style="right:calc(${100 - z + w}% + 6px)">${mm(v)}</b>`
+      return `<button type="button" class="ap-drow" data-go="${U.json({ emp: a.k })}" title="${esc(t)}">
+        <span class="ap-rname">${esc(a.k)}</span><span class="ap-trk${hasNeg ? ' both' : ''}"><u style="left:${z}%"></u>${mark}</span></button>`
+    }
+    return U.card(
+      {
+        title: 'Deuda neta por empresa',
+        sub: `${top.length} empresas con mayor saldo neto${rest > 0 ? ` · ${rest} más en Neteo por empresa (al final)` : ''} · clic para ver documentos`,
+      },
+      `<div class="ap-div">${top.map(row).join('')}</div>` +
+        U.legend([
+          { color: 'var(--ap-net)', label: 'Deuda neta por pagar' },
+          ...(hasNeg ? [{ color: 'var(--ap-sindoc)', label: 'Anticipos mayores que la deuda (revisar)' }] : []),
+        ]),
+    )
+  }
+
+  /** Agrupa los terceros (empresa + RUT) por RUT para los rankings. */
+  function porRut(list, val) {
+    const m = new Map()
+    for (const a of list) {
+      const v = val(a)
+      if (Math.abs(v) < EPS) continue
+      let g = m.get(a.rut)
+      if (!g) m.set(a.rut, (g = { rut: a.rut, name: a.name, v: 0, emps: new Set() }))
+      g.v += v
+      g.emps.add(a.emp)
+    }
+    return [...m.values()]
+  }
+
   // ---------- informe ----------
   const amt = (v) => (Math.abs(v) < EPS ? '–' : `<span class="${v < 0 ? 'ng' : ''}">${F.money(v)}</span>`)
   const pairsOf = (ver) => PAIRS.filter((p) => !ver || p.k === ver)
@@ -229,7 +367,7 @@
     // situaciones con las cuatro cuentas; la vista (Todo / Proveedores / Honorarios) solo filtra qué terceros y columnas se muestran
     const all = terceros(empRows).filter((a) => codes.some((c) => Math.abs(a.v[c]) > EPS))
     const enVista = (a, k) => pairs.reduce((s, p) => s + a.monto[k][p.k], 0)
-    const cuenta = (sit) => all.filter((a) => a.sit.includes(sit) && (sit !== 'sindoc' && sit !== 'reclas' ? true : enVista(a, sit) > EPS))
+    const cuenta = (sit) => all.filter((a) => a.sit.includes(sit) && (sit in AP_COLORS ? enVista(a, sit) > EPS : true))
     const sinDoc = cuenta('sindoc')
     const sets = {}
     const cuentaSet = (k) => sets[k] || (sets[k] = new Set(cuenta(k)))
@@ -326,6 +464,42 @@
         .join('')}</tbody></table></div>`,
     )
 
+
+    // ----- gráficos de situación y resultado -----
+    const estado = Object.fromEntries(['cruzar', 'sindoc', 'reclas'].map((k) => [k, { v: cuenta(k).reduce((x, a) => x + enVista(a, k), 0), n: cuenta(k).length }]))
+    const netoDe = (a) => (u.ver ? a.v[u.ver] : a.v.neto)
+    const rkItem = (g, title) => ({
+      name: g.name,
+      sub: g.rut + (g.emps.size > 1 ? ` · ${g.emps.size} empresas` : ` · ${[...g.emps][0]}`),
+      v: g.v,
+      go: g.emps.size === 1 ? { emp: [...g.emps][0], rut: g.rut } : { rut: g.rut },
+      title: `${g.name} (${g.rut}): ${title} ${F.money(g.v)} · ${[...g.emps].join(', ')}`,
+    })
+    const topDeuda = porRut(all, netoDe)
+      .filter((g) => g.v > EPS)
+      .sort((x, y) => y.v - x.v)
+      .slice(0, 10)
+      .map((g) => rkItem(g, 'deuda neta'))
+    const topSinDoc = porRut(sinDoc, (a) => enVista(a, 'sindoc'))
+      .sort((x, y) => y.v - x.v)
+      .slice(0, 10)
+      .map((g) => rkItem(g, 'anticipo sin documento'))
+    const graficos = `<div class="two">${chartCobertura(tot, pairs)}${chartAnticipos(estado)}</div>
+      <div class="two">${chartRanking({
+        title: 'Mayores deudas netas por tercero',
+        sub: 'Top 10 · deuda − anticipos · clic para ver documentos',
+        items: topDeuda,
+        color: 'var(--ap-net)',
+        empty: 'Sin deuda neta para estos filtros.',
+      })}${chartRanking({
+        title: 'Anticipos sin documento: a quién pedirlo',
+        sub: 'Top 10 · anticipos sin factura ni boleta registrada · clic para ver documentos',
+        items: topSinDoc,
+        color: 'var(--ap-sindoc)',
+        empty: 'No hay anticipos sin documento para estos filtros.',
+      })}</div>
+      ${u.emp ? '' : chartEmpresas(byEmp, u.ver || 'neto')}`
+
     return `<div class="wrap">
       ${missing.length ? `<div class="card note-warn" role="status">Falta cargar: ${missing.map((c) => `<b>${c} ${ACCOUNTS[c]}</b>`).join(', ')}. El neteo considera solo las cuentas cargadas.</div>` : ''}
       ${U.bar([
@@ -339,11 +513,13 @@
         U.kpi('Deuda neta', F.money(tot.neto), 'Vencida ' + F.money(vencida) + ' (' + F.pct(vencida, tot.deuda) + ' de la deuda)', tot.neto < 0 ? 'neg' : undefined),
         U.kpi('Anticipos sin documento', F.money(montoSinDoc), `${F.int(sinDoc.length)} terceros · solicitar documento` + (montoReclas > EPS ? ` · ${F.money(montoReclas)} a revisar clasificación` : ''), 'warn'),
       ])}
+      ${graficos}
       ${neteo}
-      ${porTercero}
-      ${porEmp}
       ${antig}
       ${antigAnt}
+      <h2 class="ap-sec">Tablas de análisis</h2>
+      ${porTercero}
+      ${porEmp}
     </div>`
   }
 
