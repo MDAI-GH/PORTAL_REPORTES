@@ -27,6 +27,7 @@ const SCRIPTS = [
   'js/modules/cierre-saldos.js',
   'js/modules/balance.js',
   'js/modules/ventas.js',
+  'js/modules/garantias.js',
 ]
 
 const ctx = { console, setTimeout, clearTimeout, TextDecoder, TextEncoder, Uint8Array, ArrayBuffer }
