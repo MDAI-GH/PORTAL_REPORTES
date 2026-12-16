@@ -126,6 +126,14 @@ describe('Análisis Proveedores · cifras de control (archivos al 16-12)', { ski
     const html = M.report.render(ds, M.report.init())
     assert.match(html, /\$2\.561\.883\.122/)
     assert.doesNotMatch(html, /Falta cargar/)
+    // gráficos arriba; las tablas de análisis (tercero y empresa) al final
+    const at = (t) => html.indexOf('<span>' + t + '</span>')
+    for (const t of ['Cobertura de la deuda con anticipos', 'Estado de los anticipos entregados', 'Mayores deudas netas por tercero', 'Anticipos sin documento: a quién pedirlo', 'Deuda neta por empresa']) {
+      assert.ok(at(t) > 0 && at(t) < at('Análisis por tercero'), t)
+    }
+    assert.ok(at('Análisis por tercero') < at('Neteo por empresa'))
+    assert.ok(at('Antigüedad de los anticipos') < at('Análisis por tercero'))
+    assert.match(html, /\$1\.704\.128\.505/) // anticipos por aplicar
     for (const u of [{ ver: 'prov' }, { ver: 'hon', sit: 'sindoc' }, { sit: 'reclas', order: 'az' }, { emp: 'MDA GESTION SpA', base: 'emi' }]) {
       assert.ok(M.report.render(ds, { ...M.report.init(), ...u }).length > 1000)
     }
