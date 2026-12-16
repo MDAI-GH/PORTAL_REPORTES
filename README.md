@@ -18,8 +18,28 @@ se carga desde CDN solo si está configurado. Tema claro/oscuro con variables CS
 | Contabilidad › Análisis Proveedores | `js/modules/proveedores.js` | `210401_al_dd-mm.xlsx` (Proveedores), `110702_…` (Anticipo proveedores), `210302_…` (Honorarios por pagar), `110707_…` (Anticipo honorarios) | 1 a 4 archivos, por separado; cada uno reemplaza solo su cuenta |
 | Tesorería › Facturación y Cobranza | `js/modules/facturacion.js` | `Contratos_Ltda_V*.xlsm` (hoja “Base”) | un archivo |
 | Tesorería › Cierre de Saldos | `js/modules/cierre-saldos.js` | `NN._Informe_de_Cierre_Saldos_<Mes>_<Año>.xlsx` | varios archivos; histórico acumulativo |
+| Finanzas › Balance Inmobiliario | `js/modules/balance.js` | `AAAA_MM_Balance_Inmobiliario_MDA_Bancos.xlsx` (hoja “Balance Inmobiliario”) | uno o varios cierres; histórico mensual (el mes sale del nombre) |
 
 Los demás ítems del menú muestran “Pronto”.
+
+### Balance Inmobiliario
+
+Estado financiero y de construcción de cada proyecto al cierre de cada mes. Cada Excel es un cierre;
+el mes se toma del nombre (`2026_11_…`) y se acumula en el histórico (subir un mes de nuevo lo
+reemplaza). Las columnas se leen por su encabezado (grupo › título › subtítulo), así que un socio
+nuevo en “Estructura Societaria” o columnas desplazadas no rompen la lectura.
+
+- **Informe:** cierre y mes de comparación, filtro por proyecto y unidades (UF / unidades):
+  - indicadores con su variación;
+  - ventas netas y escrituras de cada mes (variación contra el cierre anterior);
+  - promesas por escriturar y stock disponible;
+  - deuda vigente por mes (terreno + construcción) y variación de deuda por proyecto;
+  - avance físico vs avance financiero (líneas por proyecto en obra);
+  - avance de ventas y recaudación por proyecto;
+  - cuadro comparativo.
+- **Base de datos:** las mismas columnas del Excel, en el mismo orden, más el mes de cierre.
+
+Los gráficos usan `js/charts.js` (SVG/HTML sin dependencias), reutilizable en otros informes.
 
 ### Análisis Proveedores
 
@@ -163,6 +183,7 @@ Excel se lee con `raw: true` (sin `cellDates`) y las fechas seriales se conviert
 | Cuentas Relacionadas | 2.530 documentos; 110712 $10.930.903.459; 210502 −$8.479.595.236; 210503 −$6.565.166.360; neta −$4.113.858.137 ✔ |
 | Facturación y Cobranza | 412 cuotas; contrato UF 97.649,10; cobrado 31.822,10; por vencer 50.037,72; vencido 15.789,28; NV 36.389,03; facturado 26.445,76 ✔ (ver nota) |
 | Cierre de Saldos | nov-2026 $2.079.711.720 (Gestoras $92.448.125; Inmobiliarias $1.987.263.595); UF 50.186,23; US$ 2.012.066; var. −$266.695.295 (−11,4 %); ago-2026 $3.347.663.884 ✔ |
+| Balance Inmobiliario | 17 cierres jul-2025 a nov-2026; nov-2026: ventas UF 5.917.777, escrituradas 2.759 un., promesas 112 un., stock 308 un., deuda UF 88.025 (jul-2025: UF 527.377) ✔ |
 | Pagos | ver nota |
 
 **Notas**

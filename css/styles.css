@@ -1626,3 +1626,189 @@ table.mx tr.sub td:first-child {
   border-top: 1px solid var(--line);
   padding-top: 16px;
 }
+
+/* ---------- Gráficos (js/charts.js) ---------- */
+:root {
+  --bi-a: #4f7bc7;
+  --bi-b: #0f8a6c;
+  --bi-neg: #c2410c;
+  --bi-ctx: #dbe3ef;
+}
+:root[data-theme='dark'] {
+  --bi-ctx: #2a3b58;
+}
+svg.ch {
+  display: block;
+  width: 100%;
+  height: auto;
+  overflow: visible;
+}
+.ch-grid {
+  stroke: var(--line);
+  stroke-width: 1;
+}
+.ch-zero {
+  stroke: var(--mute);
+  stroke-width: 1;
+  opacity: 0.5;
+}
+.ch-ax {
+  fill: var(--mute);
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+}
+.ch-lbl {
+  fill: var(--ink);
+  font-size: 11.5px;
+  font-weight: 700;
+}
+.ch-hit {
+  fill: transparent;
+}
+.ch-hit:hover {
+  fill: var(--soft);
+  fill-opacity: 0.45;
+}
+.ch-dot {
+  stroke: var(--card);
+  stroke-width: 2;
+}
+.ch-leg {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 18px;
+  margin-top: 10px;
+  font-size: 12.5px;
+  color: var(--mute);
+}
+.ch-leg i {
+  display: inline-block;
+  width: 11px;
+  height: 11px;
+  border-radius: 3px;
+  margin-right: 6px;
+  vertical-align: -1px;
+}
+.ch-leg i.ln {
+  height: 3px;
+  width: 16px;
+  border-radius: 2px;
+  vertical-align: 3px;
+}
+.ch-div {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.ch-drow {
+  display: grid;
+  grid-template-columns: minmax(140px, 32%) minmax(0, 1fr);
+  gap: 12px;
+  align-items: center;
+  padding: 4px 6px;
+  border: 0;
+  background: none;
+  font: inherit;
+  color: inherit;
+  text-align: left;
+  width: 100%;
+  border-radius: 6px;
+}
+button.ch-drow {
+  cursor: pointer;
+}
+button.ch-drow:hover {
+  background: var(--soft);
+}
+button.ch-drow:focus-visible {
+  outline: 2px solid var(--acc);
+}
+.ch-dname {
+  font-size: 13px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.ch-trk {
+  position: relative;
+  display: block;
+  height: 20px;
+  margin-right: 96px;
+}
+.ch-trk.both {
+  margin-left: 96px;
+}
+.ch-trk i {
+  position: absolute;
+  top: 3px;
+  height: 14px;
+  min-width: 2px;
+  border-radius: 0 4px 4px 0;
+  background: var(--bi-a);
+}
+.ch-trk i.neg {
+  background: var(--bi-neg);
+  border-radius: 4px 0 0 4px;
+}
+.ch-trk u {
+  position: absolute;
+  top: -3px;
+  bottom: -3px;
+  width: 1px;
+  background: var(--line);
+}
+.ch-trk b {
+  position: absolute;
+  top: 1px;
+  font-size: 12.5px;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+/* ---------- Balance Inmobiliario ---------- */
+.bi-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 420px), 1fr));
+  gap: 18px 26px;
+}
+.bi-grid.one {
+  grid-template-columns: 1fr;
+}
+.bi-smh b {
+  display: block;
+  font-size: 14px;
+}
+.bi-smh small {
+  color: var(--mute);
+  font-size: 12px;
+}
+.bi-seg {
+  display: flex;
+  gap: 2px;
+  height: 12px;
+}
+.bi-seg.thin {
+  height: 8px;
+}
+.bi-seg i {
+  display: block;
+  min-width: 2px;
+}
+.bi-seg i:first-child {
+  border-radius: 4px 0 0 4px;
+}
+.bi-seg i:last-child {
+  border-radius: 0 4px 4px 0;
+}
+.bi-seg i:only-child {
+  border-radius: 4px;
+}
+.bi-mt td small,
+.bi-tb td small {
+  display: block;
+  color: var(--mute);
+  font-size: 11.5px;
+  font-weight: 500;
+}
+.bi-tb td small.ng {
+  color: var(--warn);
+}

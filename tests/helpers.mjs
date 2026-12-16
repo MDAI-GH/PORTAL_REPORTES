@@ -19,11 +19,13 @@ const SCRIPTS = [
   'js/upload.js',
   'js/base-view.js',
   'js/proyectos.js',
+  'js/charts.js',
   'js/modules/proveedores.js',
   'js/modules/pagos.js',
   'js/modules/cuentas-relacionadas.js',
   'js/modules/facturacion.js',
   'js/modules/cierre-saldos.js',
+  'js/modules/balance.js',
 ]
 
 const ctx = { console, setTimeout, clearTimeout, TextDecoder, TextEncoder, Uint8Array, ArrayBuffer }
