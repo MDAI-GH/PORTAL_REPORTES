@@ -45,33 +45,69 @@ El repositorio ya tiene la estructura de un sitio de GitHub Pages (`index.html` 
 Todas las rutas son relativas y la navegación usa `#`, así que también sirve en cualquier servidor
 web estático (Netlify, Azure Static Web Apps, IIS, Apache…).
 
-## Configurar Supabase (almacenamiento compartido y usuarios)
+## Configurar acceso compartido con cuentas Microsoft (@mdai.cl)
 
-1. Crear un proyecto en Supabase.
-2. En **SQL Editor**, ejecutar `supabase/migrations/0001_portal_reportes.sql`. Crea:
-   - `perfiles` (rol `lector` o `editor`; se crea solo al primer ingreso),
-   - `reportes_metadata` (por módulo: fecha de corte, archivo, fecha/hora de carga, usuario, n° de registros y datos extra),
-   - `reportes_bloques` (las filas del módulo como JSONB, en bloques de 500),
-   - `reportes_cargas` (historial de cargas),
-   - la función `guardar_base()` (reemplaza la base de un módulo en una sola transacción y exige rol editor),
-   - políticas RLS: **lectura** para todo usuario autenticado, **escritura** solo para editores,
-   - publicación en tiempo real de `reportes_metadata` (cuando alguien carga una base, la leyenda se actualiza para todos).
-3. Opcional: restringir el dominio de correo en el servidor:
-   `insert into public.configuracion values ('dominio_correo', 'miempresa.cl');`
-4. En **Authentication → URL Configuration**, agregar la URL donde se publique la app (para el enlace mágico).
-5. Completar `js/config.js`:
+Sin esta configuración el portal está en **modo local**: cada persona ve solo lo que subió en su
+propio navegador. Con ella, todo el equipo entra con su **cuenta Microsoft 365 de MDA** y ve las
+mismas bases. No hace falta registrar a nadie: cualquier cuenta **@mdai.cl** del tenant de MDA entra
+como *lector* en su primer ingreso; otras cuentas se rechazan (en el portal y en la base de datos).
 
-   | Campo | Descripción |
-   |---|---|
-   | `supabaseUrl` | URL del proyecto (Settings → API) |
-   | `supabaseAnonKey` | clave pública *anon* (es pública por diseño; la seguridad la dan las políticas RLS) |
-   | `dominioCorreo` | dominio permitido en la pantalla de ingreso (ej. `miempresa.cl`); vacío = cualquiera |
+### 1. Supabase (base de datos compartida)
 
-6. Dar rol editor a quienes cargan bases:
-   `update public.perfiles set rol = 'editor' where email = 'persona@miempresa.cl';`
+1. Crear un proyecto en [supabase.com](https://supabase.com) (región sugerida: São Paulo).
+2. En **SQL Editor**, ejecutar en orden:
+   - `supabase/migrations/0001_portal_reportes.sql` (tablas, permisos y función de guardado),
+   - `supabase/migrations/0002_ingreso_microsoft.sql` (solo @mdai.cl, nombre desde Microsoft, editores).
+3. Definir quiénes pueden **cargar bases** (editores); el resto solo consulta:
 
-El ingreso es con **enlace mágico** al correo corporativo. Los lectores ven todo; el botón
-“Cargar base actualizada” aparece deshabilitado para ellos.
+   ```sql
+   insert into public.configuracion (clave, valor) values ('editores', 'persona1@mdai.cl, persona2@mdai.cl')
+     on conflict (clave) do update set valor = excluded.valor;
+   update public.perfiles set rol = 'editor' where public.es_editor_configurado(email);
+   ```
+
+### 2. Microsoft Entra ID (lo hace un administrador de Microsoft 365 de MDA)
+
+1. [portal.azure.com](https://portal.azure.com) → **Microsoft Entra ID → App registrations → New registration**.
+   - Nombre: `Portal de Reportes MDA`.
+   - Tipos de cuenta: **Accounts in this organizational directory only (single tenant)**.
+   - Redirect URI (Web): `https://<proyecto>.supabase.co/auth/v1/callback`
+     (la URL exacta aparece en Supabase → Authentication → Providers → Azure).
+2. Copiar **Application (client) ID** y **Directory (tenant) ID** (pantalla *Overview*).
+3. **Certificates & secrets → New client secret**: copiar el **Value** (se muestra una sola vez).
+4. **Token configuration → Add optional claim → ID**: marcar `email` y `xms_edov`.
+
+### 3. Conectar Microsoft en Supabase
+
+1. **Authentication → Sign In / Providers → Azure**: activar y pegar *Client ID* y *Secret*.
+   En **Azure Tenant URL** poner `https://login.microsoftonline.com/<tenant-id>` (así solo entran
+   cuentas del directorio de MDA).
+2. **Authentication → Sign In / Providers → Email**: desactivar, para que el único ingreso sea Microsoft.
+3. **Authentication → URL Configuration**: en *Site URL* y *Redirect URLs* poner la dirección donde
+   está publicado el portal (por ejemplo la de GitHub Pages).
+
+### 4. Portal
+
+Completar `js/config.js` con la URL del proyecto y la clave pública *anon*
+(Supabase → Project Settings → API) y publicar:
+
+| Campo | Valor |
+|---|---|
+| `supabaseUrl` | `https://<proyecto>.supabase.co` |
+| `supabaseAnonKey` | clave *anon* (es pública por diseño; la seguridad la dan Microsoft y las políticas RLS) |
+| `ingreso` | `'microsoft'` (o `'correo'` para enlace mágico) |
+| `dominioCorreo` | `'mdai.cl'` |
+
+Las bases que se hayan cargado en **modo local** quedan solo en ese navegador: hay que volver a
+cargarlas una vez configurado Supabase.
+
+### Seguridad
+
+- Ingreso con Microsoft (incluye MFA y las políticas de acceso condicional de MDA).
+- Solo cuentas del tenant de MDA (Tenant URL) y del dominio @mdai.cl: se valida en el portal, al crear
+  el usuario (trigger) y en cada lectura y escritura (políticas RLS con `es_del_dominio()`).
+- Lectores solo consultan; solo editores cargan bases (`guardar_base()` lo verifica en el servidor).
+- Los Excel nunca salen del navegador: se guardan las filas ya leídas en Supabase.
 
 ## Cómo funciona la carga
 
@@ -126,7 +162,7 @@ Excel se lee con `raw: true` (sin `cellDates`) y las fechas seriales se conviert
 ```
 index.html               página única; carga los scripts en orden
 css/styles.css           estilos y tema claro/oscuro
-js/config.js             configuración de Supabase (vacía = modo local)
+js/config.js             Supabase, forma de ingreso y dominio (vacía = modo local)
 js/vendor/               SheetJS (xlsx.full.min.js)
 js/lib/                  formatos es-CL, lectura de Excel, fecha de corte
 js/ui.js                 piezas de interfaz (tarjetas, KPI, barras, tablas), avisos

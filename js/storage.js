@@ -117,7 +117,8 @@
   /** Carga el cliente de Supabase desde CDN solo si está configurado. */
   function loadSupabase(cfg) {
     if (!cfg || !cfg.supabaseUrl || !cfg.supabaseAnonKey) return Promise.resolve(null)
-    const make = () => window.supabase.createClient(cfg.supabaseUrl, cfg.supabaseAnonKey)
+    // PKCE: Microsoft devuelve ?code=… (no usa el # de la URL, que el portal ocupa para la navegación)
+    const make = () => window.supabase.createClient(cfg.supabaseUrl, cfg.supabaseAnonKey, { auth: { flowType: 'pkce', detectSessionInUrl: true, persistSession: true } })
     if (window.supabase && window.supabase.createClient) return Promise.resolve(make())
     return new Promise((resolve, reject) => {
       const s = document.createElement('script')

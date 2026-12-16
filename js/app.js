@@ -264,38 +264,66 @@
       }
   }
 
-  // ---------- inicio de sesión (Supabase, enlace mágico) ----------
-  function renderLogin(msg = '', err = '', busy = false) {
-    const dominio = ((MDA_CONFIG && MDA_CONFIG.dominioCorreo) || '').trim().toLowerCase()
+  // ---------- inicio de sesión (Supabase: Microsoft o enlace mágico) ----------
+  const cfg = () => window.MDA_CONFIG || {}
+  const dominio = () => String(cfg().dominioCorreo || '').trim().toLowerCase()
+  const delDominio = (email) => !dominio() || String(email || '').toLowerCase().endsWith('@' + dominio())
+  const MS_LOGO = `<svg width="18" height="18" viewBox="0 0 21 21" aria-hidden="true"><rect x="1" y="1" width="9" height="9" fill="#F25022"/><rect x="11" y="1" width="9" height="9" fill="#7FBA00"/><rect x="1" y="11" width="9" height="9" fill="#00A4EF"/><rect x="11" y="11" width="9" height="9" fill="#FFB900"/></svg>`
+  let loginError = ''
+
+  /** Error que devuelve Microsoft o Supabase en la URL al volver del ingreso (y se limpia de la barra). */
+  function errorDeUrl() {
+    const q = new URLSearchParams(location.search)
+    const h = new URLSearchParams(location.hash.replace(/^#/, ''))
+    const d = q.get('error_description') || h.get('error_description') || q.get('error') || h.get('error')
+    if (!d) return ''
+    history.replaceState(null, '', location.pathname)
+    const t = d.replace(/\+/g, ' ')
+    if (/database error|solo se permiten/i.test(t)) return `Solo pueden ingresar cuentas @${dominio() || 'de la empresa'}.`
+    return 'No se pudo iniciar sesión: ' + t
+  }
+
+  function renderLogin(msg = '', err = loginError, busy = false) {
+    const micro = (cfg().ingreso || 'microsoft') === 'microsoft'
+    const dom = dominio()
     $('#app').innerHTML = `<div class="login">
       <div class="login-top">${themeSwitch()}</div>
       <form class="card login-card" id="login-form">
         <div class="login-brand"><img src="assets/logo-mda-blanco.png" alt="MDA Inmobiliaria" width="150" height="56"></div>
         <h1>Portal de Reportes</h1>
-        <p class="mute">Administración &amp; Finanzas · ingresa con tu correo corporativo.</p>
         ${
-          msg
-            ? `<p role="status">${esc(msg)}</p>`
-            : `<label class="field">Correo<input type="email" id="login-email" required autocomplete="email" placeholder="${esc(dominio ? 'nombre@' + dominio : 'nombre@empresa.cl')}"></label>
+          micro
+            ? `<p class="mute">Administración &amp; Finanzas · ingresa con tu cuenta Microsoft${dom ? ` @${esc(dom)}` : ''}.</p>
               ${err ? `<p class="err" role="alert">${esc(err)}</p>` : ''}
-              <button class="btn pri" type="submit"${busy ? ' disabled' : ''}>${busy ? 'Enviando…' : 'Enviar enlace de acceso'}</button>`
+              <button class="btn pri btn-ms" type="submit"${busy ? ' disabled' : ''}>${MS_LOGO}${busy ? 'Abriendo Microsoft…' : 'Ingresar con Microsoft'}</button>`
+            : msg
+              ? `<p role="status">${esc(msg)}</p>`
+              : `<p class="mute">Administración &amp; Finanzas · ingresa con tu correo corporativo.</p>
+                <label class="field">Correo<input type="email" id="login-email" required autocomplete="email" placeholder="${esc(dom ? 'nombre@' + dom : 'nombre@empresa.cl')}"></label>
+                ${err ? `<p class="err" role="alert">${esc(err)}</p>` : ''}
+                <button class="btn pri" type="submit"${busy ? ' disabled' : ''}>${busy ? 'Enviando…' : 'Enviar enlace de acceso'}</button>`
         }
       </form>
     </div>`
-    const f = $('#login-form')
-    f.addEventListener('submit', async (e) => {
+    $('#login-form').addEventListener('submit', async (e) => {
       e.preventDefault()
+      loginError = ''
+      const volver = location.origin + location.pathname
+      if (micro) {
+        renderLogin('', '', true)
+        const { error } = await S.sb.auth.signInWithOAuth({
+          provider: 'azure',
+          options: { scopes: 'openid profile email', redirectTo: volver, queryParams: { prompt: 'select_account' } },
+        })
+        if (error) renderLogin('', 'No se pudo abrir el ingreso de Microsoft: ' + error.message)
+        return
+      }
       const em = $('#login-email').value.trim().toLowerCase()
-      if (dominio && !em.endsWith('@' + dominio)) return renderLogin('', `Usa tu correo corporativo @${dominio}.`)
+      if (!delDominio(em)) return renderLogin('', `Usa tu correo corporativo @${dom}.`)
       renderLogin('', '', true)
-      const { error } = await S.sb.auth.signInWithOtp({ email: em, options: { emailRedirectTo: location.origin + location.pathname } })
+      const { error } = await S.sb.auth.signInWithOtp({ email: em, options: { emailRedirectTo: volver } })
       if (error) renderLogin('', 'No se pudo enviar el enlace: ' + error.message)
       else renderLogin(`Te enviamos un enlace de acceso a ${em}. Ábrelo desde este equipo.`)
-      const inp = $('#login-email')
-      if (inp) {
-        inp.value = em
-        inp.focus()
-      }
     })
   }
 
@@ -605,6 +633,7 @@
       return loadAll()
     }
     S.storage = MDA.storage.supabaseAdapter(S.sb)
+    loginError = errorDeUrl()
     renderApp()
     let loadedFor = null
     const refresh = async () => {
@@ -612,6 +641,12 @@
       try {
         u = await MDA.storage.currentUser(S.sb)
       } catch {
+        u = null
+      }
+      if (u && !delDominio(u.email)) {
+        // cuenta de otro dominio: se cierra la sesión (la base de datos tampoco le entrega datos)
+        loginError = `La cuenta ${u.email} no tiene acceso. Ingresa con tu cuenta @${dominio()}.`
+        await S.sb.auth.signOut()
         u = null
       }
       S.user = u
