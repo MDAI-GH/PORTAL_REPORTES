@@ -9,7 +9,8 @@
  * Microsoft y las políticas RLS de la base de datos (solo usuarios @mdai.cl).
  */
 window.MDA_CONFIG = {
-  supabaseUrl: '',
+  supabaseUrl: 'https://zweixscjzgmhakcrxjbk.supabase.co',
+  // Pendiente: clave pública anon / publishable (Supabase → Project Settings → API). Mientras esté vacía, modo local.
   supabaseAnonKey: '',
   // Forma de ingreso: 'microsoft' (cuentas Microsoft 365 / Entra ID de la empresa) o 'correo' (enlace mágico).
   ingreso: 'microsoft',
