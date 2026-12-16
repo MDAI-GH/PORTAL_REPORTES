@@ -362,16 +362,27 @@
   // ---------- archivos ----------
   async function handleFiles(list) {
     const mod = curMod()
-    if (!mod) return U.toast('Abre primero el informe al que corresponde el archivo.')
-    if (!S.user || S.user.rol !== 'editor') return U.toast('Solo los usuarios con rol editor pueden cargar bases.')
+    // con la ventana de carga abierta, los avisos van dentro de ella (el aviso flotante quedaría detrás)
+    const fail = (t) => {
+      const e = pickerOpen() && $('#pick-err')
+      if (!e) return U.toast(t)
+      e.textContent = t
+      e.hidden = false
+    }
+    if ($('#pick-err')) $('#pick-err').hidden = true
+    if (!mod) return fail('Abre primero el informe al que corresponde el archivo.')
+    if (!S.user || S.user.rol !== 'editor') return fail('Solo los usuarios con rol editor pueden cargar bases.')
     const files = list.filter(MDA.upload.isExcel)
-    if (!files.length) return U.toast('Usa archivos Excel (.xlsx o .xlsm).')
+    if (!files.length) return fail('Usa archivos Excel (.xlsx, .xlsm o .xls).')
     if (mod.upload === 'single' && files.length > 1) U.toast('Este informe usa un solo archivo: se tomará ' + files[0].name)
+    const z = pickerOpen() && $('#dlg-host [data-pick-zone]')
+    if (z) z.classList.add('busy')
     try {
       S.pending = await MDA.upload.readFiles(mod, files)
       openDialog()
     } catch (e) {
-      U.toast(e && e.message ? e.message : 'No se pudo leer el archivo.')
+      if (z) z.classList.remove('busy')
+      fail(e && e.message ? e.message : 'No se pudo leer el archivo.')
     }
   }
 
@@ -461,6 +472,64 @@
     })
     d.showModal()
   }
+  // ---------- ventana para elegir o arrastrar archivos ----------
+  function openPicker() {
+    const mod = curMod()
+    if (!mod) return
+    const multi = mod.upload !== 'single'
+    const que =
+      mod.upload === 'history'
+        ? 'uno o varios informes mensuales'
+        : mod.upload === 'accounts'
+          ? 'uno o varios Excel, cada uno de su cuenta'
+          : 'el Excel del informe'
+    closeDialog()
+    $('#dlg-host').innerHTML = `<dialog class="dlg pick" aria-labelledby="pick-t"><div class="pick-in">
+      <div class="pick-h"><h3 id="pick-t">Cargar base de ${esc(mod.label)}</h3><button type="button" class="pick-x" data-pick-close aria-label="Cerrar">×</button></div>
+      <button type="button" class="pick-zone" data-pick-zone>
+        ${U.icons.upload(34)}
+        <b>Arrastra ${multi ? 'los archivos' : 'el archivo'} aquí, o haz clic para seleccionar</b>
+        <span>Excel (.xlsx, .xlsm, .xls) · ${esc(que)}</span>
+      </button>
+      <p class="err" role="alert" id="pick-err" hidden></p>
+      <p class="pick-n">Después de leerlos te pediremos la fecha de corte antes de guardar.</p>
+      <div class="row"><button type="button" class="btn" data-pick-close>Cancelar</button></div>
+    </div></dialog>`
+    const d = $('#dlg-host dialog')
+    const z = d.querySelector('[data-pick-zone]')
+    let n = 0
+    const on = (v) => z.classList.toggle('over', v)
+    d.querySelectorAll('[data-pick-close]').forEach((b) => b.addEventListener('click', closeDialog))
+    d.addEventListener('cancel', (e) => {
+      e.preventDefault()
+      closeDialog()
+    })
+    z.addEventListener('click', () => $('#file').click())
+    z.addEventListener('dragenter', (e) => {
+      e.preventDefault()
+      n++
+      on(true)
+    })
+    z.addEventListener('dragover', (e) => {
+      e.preventDefault()
+      e.dataTransfer.dropEffect = 'copy'
+    })
+    z.addEventListener('dragleave', () => {
+      n = Math.max(0, n - 1)
+      if (!n) on(false)
+    })
+    z.addEventListener('drop', (e) => {
+      e.preventDefault()
+      e.stopPropagation()
+      n = 0
+      on(false)
+      const fl = [...((e.dataTransfer && e.dataTransfer.files) || [])]
+      if (fl.length) handleFiles(fl)
+    })
+    d.showModal()
+  }
+  const pickerOpen = () => !!$('#dlg-host dialog.pick')
+
   function closeDialog() {
     const d = $('#dlg-host dialog')
     if (d && d.open) d.close()
@@ -530,7 +599,7 @@
     const t = e.target
     const th = t.closest('button[data-set-theme]')
     if (th) return setTheme(th.dataset.setTheme)
-    if (t.closest('[data-pick]')) return $('#file').click()
+    if (t.closest('[data-pick]')) return openPicker()
     if (t.closest('[data-logout]')) return S.sb.auth.signOut()
     const tab = t.closest('[data-tab]')
     if (tab) {
@@ -575,6 +644,7 @@
     document.addEventListener('dragenter', (e) => {
       if (!curMod() || !isFiles(e) || !S.user) return
       e.preventDefault()
+      if (pickerOpen()) return
       dragN++
       showDrop(true)
     })
@@ -594,7 +664,7 @@
       showDrop(false)
       if (!isFiles(e)) return
       e.preventDefault()
-      if (S.user) handleFiles([...e.dataTransfer.files])
+      if (S.user && !pickerOpen()) handleFiles([...e.dataTransfer.files])
     })
   }
 

@@ -222,3 +222,9 @@ supabase/migrations/     esquema, RLS y función de guardado
 tests/                   pruebas de cifras de control (node --test)
 muestras/                Excel de ejemplo (no versionados)
 ```
+
+## Publicar cambios (caché del navegador)
+
+`index.html` carga `css/styles.css` y cada `js/*.js` con `?v=AAAAMMDD`. Al publicar cambios en CSS o JS, actualiza
+ese número en todas las líneas (por ejemplo `sed -i 's/?v=[0-9]*/?v=20261217/g' index.html`): así los navegadores
+descargan los archivos nuevos y no mezclan una hoja de estilos antigua con código nuevo (síntoma típico: gráficos en negro).
