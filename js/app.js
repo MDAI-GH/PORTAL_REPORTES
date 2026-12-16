@@ -23,7 +23,6 @@
       items: [
         ['cuentas-relacionadas', 'Cuentas Relacionadas'],
         ['proveedores', 'Análisis Proveedores'],
-        ['anticipo', 'Anticipo'],
         ['aportes', 'Aportes'],
         ['clientes', 'Clientes'],
       ],
@@ -33,8 +32,14 @@
       items: [
         ['maestro-deuda', 'Maestro Deuda'],
         ['garantias', 'Garantías'],
-        ['balance', 'Balance Inmobiliario'],
         ['flujo', 'Flujo Trimestral (UF - $)'],
+      ],
+    },
+    {
+      sec: 'CONTROL DE GESTIÓN',
+      items: [
+        ['balance', 'Balance Inmobiliario'],
+        ['ventas', 'Informe de Ventas'],
       ],
     },
   ]
@@ -64,7 +69,9 @@
     const h = decodeURIComponent(location.hash.slice(1))
     const isBase = h.endsWith('-base')
     const id = isBase ? h.slice(0, -5) : h
-    return { id: labelOf(id) ? id : 'dashboard', tab: isBase ? 'base' : 'inf' }
+    const ok = labelOf(id) ? id : 'dashboard'
+    const m = MDA.MODS[ok]
+    return { id: ok, tab: isBase && !(m && !m.base) ? 'base' : 'inf' }
   }
 
   // ---------- tema (recordado por usuario) ----------
@@ -127,7 +134,7 @@
   function dashboard() {
     return `<div class="wrap"><div class="card empty">
       <h2>Dashboard en construcción</h2>
-      <p>Aquí irán los indicadores principales de Tesorería, Contabilidad y Finanzas. Mientras tanto, revisa los módulos disponibles.</p>
+      <p>Aquí irán los indicadores principales de Tesorería, Contabilidad, Finanzas y Control de Gestión. Mientras tanto, revisa los módulos disponibles.</p>
       <div class="row-c">${MDA.MODULES.map((m, i) => `<a class="btn${i === 0 ? ' pri' : ''}" href="#${m.id}">${esc(m.label)}</a>`).join('')}</div>
     </div></div>`
   }
@@ -144,7 +151,7 @@
     const slot = S.slots[mod.id]
     if (slot && slot.status === 'ready' && slot.data && slot.data.rows.length) {
       try {
-        return S.route.tab === 'inf' ? mod.report.render(slot.data, reportState(mod)) : BaseView.render(mod, slot.data)
+        return S.route.tab === 'inf' || !mod.base ? mod.report.render(slot.data, reportState(mod)) : BaseView.render(mod, slot.data)
       } catch (e) {
         console.error(e)
         return `<div class="wrap"><div class="card empty"><h2>No se pudo mostrar el informe</h2><p>${esc(e && e.message)}</p></div></div>`
@@ -195,7 +202,7 @@
           }
         </header>
         ${
-          mod
+          mod && mod.base
             ? `<div class="tabs" role="tablist" aria-label="Vistas del informe">
                 <button role="tab" type="button" data-tab="inf" aria-selected="${S.route.tab === 'inf'}" class="${S.route.tab === 'inf' ? 'on' : ''}">Informes</button>
                 <button role="tab" type="button" data-tab="base" aria-selected="${S.route.tab === 'base'}" class="${S.route.tab === 'base' ? 'on' : ''}">Base de datos</button>

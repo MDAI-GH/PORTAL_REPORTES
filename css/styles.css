@@ -1888,3 +1888,76 @@ button.ch-drow:focus-visible {
 .dlg .pick-n {
   font-size: 13px;
 }
+
+/* ---------- Informe de Ventas ---------- */
+.vt-tb tbody tr.vt-strong td {
+  font-weight: 700;
+}
+.vt-tb td.vt-fin {
+  font-weight: 700;
+  color: var(--acc);
+}
+.vt-tb td small {
+  display: block;
+  color: var(--mute);
+  font-size: 12px;
+  font-weight: 400;
+}
+.vt-trk {
+  min-width: 24px;
+}
+.vt-fun {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 4px 0 8px;
+}
+.vt-frow {
+  display: grid;
+  grid-template-columns: minmax(96px, 128px) 1fr auto 64px;
+  align-items: center;
+  gap: 12px;
+  font-size: 13.5px;
+}
+.vt-frow > span {
+  color: var(--ink);
+}
+.vt-frow > b {
+  font-variant-numeric: tabular-nums;
+  min-width: 36px;
+  text-align: right;
+}
+.vt-frow > small {
+  color: var(--mute);
+  font-size: 12px;
+}
+.vt-fbar {
+  height: 14px;
+  border-radius: 4px;
+  background: var(--soft);
+  overflow: hidden;
+}
+.vt-fbar > i {
+  display: block;
+  height: 100%;
+  border-radius: 4px;
+}
+.vt-fbar > .bi-seg {
+  height: 100%;
+}
+.vt-proy .vt-frow {
+  grid-template-columns: minmax(120px, 190px) 1fr 58px 74px;
+}
+.vt-proy .vt-frow > span {
+  font-size: 12.5px;
+}
+@media (max-width: 560px) {
+  .vt-frow,
+  .vt-proy .vt-frow {
+    grid-template-columns: 1fr auto auto;
+  }
+  .vt-frow > .vt-fbar {
+    grid-column: 1 / -1;
+    grid-row: 2;
+  }
+}

@@ -21,6 +21,8 @@
       const named = list.length === 1 && MDA.corteDesdeNombre(list[0].name) !== null
       if (sug && !named) corte = sug.length === 7 ? MDA.F.lastDayOfMonth(sug) : sug
     }
+    // informes que traen su propia fecha (p. ej. Informe de Ventas: celda =HOY()-1 de la hoja)
+    if (mod.corteDelArchivo && items[0].parsed.corteSugerido) corte = items[0].parsed.corteSugerido
     return { modId: mod.id, items, corte }
   }
 
