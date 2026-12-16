@@ -928,6 +928,7 @@ dialog.dlg::backdrop {
   justify-content: center;
   padding: 24px;
   gap: 16px;
+  flex: 1 1 100%;
 }
 .login-top {
   position: absolute;
@@ -1339,4 +1340,12 @@ table.mx tr.sub td:first-child {
   overflow: hidden;
   clip: rect(0 0 0 0);
   white-space: nowrap;
+}
+
+/* Botón de ingreso con Microsoft */
+.btn-ms {
+  justify-content: center;
+  gap: 10px;
+  padding: 12px 16px;
+  font-size: 15px;
 }
