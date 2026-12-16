@@ -1820,3 +1820,71 @@ button.ch-drow:focus-visible {
 .bi-per b {
   color: var(--ink);
 }
+
+/* ---------- ventana de carga: arrastrar o elegir ---------- */
+.pick-in {
+  padding: 22px 24px 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+.pick-h {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+.pick-x {
+  border: 0;
+  background: none;
+  color: var(--mute);
+  font-size: 26px;
+  line-height: 1;
+  cursor: pointer;
+  padding: 2px 6px;
+  border-radius: 8px;
+}
+.pick-x:hover {
+  background: var(--soft);
+  color: var(--ink);
+}
+.pick-zone {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  padding: 34px 20px;
+  border: 2px dashed var(--line);
+  border-radius: 14px;
+  background: var(--soft);
+  color: var(--mute);
+  font: inherit;
+  text-align: center;
+  cursor: pointer;
+  transition: border-color 0.15s, background 0.15s;
+}
+.pick-zone svg {
+  color: var(--acc);
+  margin-bottom: 4px;
+}
+.pick-zone b {
+  color: var(--acc);
+  font-size: 15px;
+}
+.pick-zone span {
+  font-size: 13px;
+}
+.pick-zone:hover,
+.pick-zone:focus-visible,
+.pick-zone.over {
+  border-color: var(--acc);
+  background: color-mix(in srgb, var(--acc) 8%, var(--card));
+}
+.pick-zone.busy {
+  cursor: progress;
+  opacity: 0.6;
+  pointer-events: none;
+}
+.dlg .pick-n {
+  font-size: 13px;
+}

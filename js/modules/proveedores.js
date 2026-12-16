@@ -220,7 +220,7 @@
     if (a >= 1e3) return sg + '$' + Math.round(a / 1e3).toLocaleString('es-CL') + ' mil'
     return F.money(v)
   }
-  const AP_COLORS = { cruzar: 'var(--ap-cruzar)', sindoc: 'var(--ap-sindoc)', reclas: 'var(--ap-reclas)' }
+  const AP_COLORS = { cruzar: 'var(--ap-cruzar, #4f7bc7)', sindoc: 'var(--ap-sindoc, #c2410c)', reclas: 'var(--ap-reclas, #e39b4f)' }
 
   /** Cobertura: por naturaleza, la deuda documentada dividida en cubierto con anticipos + deuda neta. */
   function chartCobertura(tot, pairs) {
@@ -247,9 +247,9 @@
       { title: 'Cobertura de la deuda con anticipos', sub: 'Cada barra es el 100 % de la deuda documentada: cuánto ya está pagado con anticipos y cuánto queda por pagar' },
       `<div class="ap-meter">${pairs.map((p) => row(p)).join('')}${pairs.length > 1 ? `<div class="ap-mtot">${row(pairs[0], true)}</div>` : ''}</div>` +
         U.legend([
-          { color: 'var(--ap-cub)', label: 'Cubierto con anticipos' },
-          { color: 'var(--ap-net)', label: 'Deuda neta por pagar' },
-          ...(exc ? [{ color: 'var(--ap-sindoc)', label: 'Anticipos que exceden la deuda' }] : []),
+          { color: 'var(--ap-cub, #c3d2ec)', label: 'Cubierto con anticipos' },
+          { color: 'var(--ap-net, #4f7bc7)', label: 'Deuda neta por pagar' },
+          ...(exc ? [{ color: 'var(--ap-sindoc, #c2410c)', label: 'Anticipos que exceden la deuda' }] : []),
         ]),
     )
   }
@@ -325,8 +325,8 @@
       },
       `<div class="ap-div">${top.map(row).join('')}</div>` +
         U.legend([
-          { color: 'var(--ap-net)', label: 'Deuda neta por pagar' },
-          ...(hasNeg ? [{ color: 'var(--ap-sindoc)', label: 'Anticipos mayores que la deuda (revisar)' }] : []),
+          { color: 'var(--ap-net, #4f7bc7)', label: 'Deuda neta por pagar' },
+          ...(hasNeg ? [{ color: 'var(--ap-sindoc, #c2410c)', label: 'Anticipos mayores que la deuda (revisar)' }] : []),
         ]),
     )
   }
@@ -489,13 +489,13 @@
         title: 'Mayores deudas netas por tercero',
         sub: 'Top 10 · deuda − anticipos · clic para ver documentos',
         items: topDeuda,
-        color: 'var(--ap-net)',
+        color: 'var(--ap-net, #4f7bc7)',
         empty: 'Sin deuda neta para estos filtros.',
       })}${chartRanking({
         title: 'Anticipos sin documento: a quién pedirlo',
         sub: 'Top 10 · anticipos sin factura ni boleta registrada · clic para ver documentos',
         items: topSinDoc,
-        color: 'var(--ap-sindoc)',
+        color: 'var(--ap-sindoc, #c2410c)',
         empty: 'No hay anticipos sin documento para estos filtros.',
       })}</div>
       ${u.emp ? '' : chartEmpresas(byEmp, u.ver || 'neto')}`

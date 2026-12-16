@@ -53,10 +53,10 @@
     const k = stacked ? 1 : series.length
     const bw = Math.min(24, Math.max(4, (band * 0.7 - (k - 1) * 2) / k))
     const grid = ticks
-      .map((t) => `<line x1="${L}" x2="${W - R}" y1="${r1(y(t))}" y2="${r1(y(t))}" class="${t === 0 ? 'ch-zero' : 'ch-grid'}"/><text x="${L - 8}" y="${r1(y(t)) + 4}" class="ch-ax" text-anchor="end">${esc(axisFmt(t))}</text>`)
+      .map((t) => `<line x1="${L}" x2="${W - R}" y1="${r1(y(t))}" y2="${r1(y(t))}" class="${t === 0 ? 'ch-zero' : 'ch-grid'}" stroke="#c7d0dd"/><text x="${L - 8}" y="${r1(y(t)) + 4}" class="ch-ax" fill="#6b7a90" font-size="11" text-anchor="end">${esc(axisFmt(t))}</text>`)
       .join('')
     const step = Math.ceil(n / Math.floor((W - L - R) / 46))
-    const xl = labels.map((l, i) => ((i % step === 0 && n - 1 - i >= step) || i === n - 1 ? `<text x="${r1(L + band * i + band / 2)}" y="${H - 10}" class="ch-ax" text-anchor="middle">${esc(l)}</text>` : '')).join('')
+    const xl = labels.map((l, i) => ((i % step === 0 && n - 1 - i >= step) || i === n - 1 ? `<text x="${r1(L + band * i + band / 2)}" y="${H - 10}" class="ch-ax" fill="#6b7a90" font-size="11" text-anchor="middle">${esc(l)}</text>` : '')).join('')
     /** rectángulo con extremo de dato redondeado (4px) y base recta */
     const bar = (x, v0, v1, color, t) => {
       const ya = y(v0)
@@ -76,7 +76,7 @@
       const x0 = L + band * i + (band - (k * bw + (k - 1) * 2)) / 2
       const tip = labels[i] + ' · ' + series.map((s) => `${s.name}: ${fmt(s.values[i] || 0)}`).join(' · ')
       // área de contacto del período completo (más grande que la marca)
-      marks += `<rect x="${r1(L + band * i)}" y="${T}" width="${r1(band)}" height="${H - T - B}" class="ch-hit"><title>${esc(tip)}</title></rect>`
+      marks += `<rect x="${r1(L + band * i)}" y="${T}" width="${r1(band)}" height="${H - T - B}" class="ch-hit" fill="transparent"><title>${esc(tip)}</title></rect>`
       if (stacked) {
         let p = 0
         let m = 0
@@ -104,14 +104,14 @@
       const i = n - 1
       if (stacked) {
         const tot = series.reduce((s, x) => s + (x.values[i] || 0), 0)
-        lastLbl = `<text x="${r1(L + band * i + band / 2)}" y="${r1(y(Math.max(0, sums[i][0])) - 6)}" class="ch-lbl" text-anchor="end">${esc(fmt(tot))}</text>`
+        lastLbl = `<text x="${r1(L + band * i + band / 2)}" y="${r1(y(Math.max(0, sums[i][0])) - 6)}" class="ch-lbl" font-size="11.5" font-weight="700" text-anchor="end">${esc(fmt(tot))}</text>`
       } else {
         const x0 = L + band * i + (band - (k * bw + (k - 1) * 2)) / 2
         lastLbl = series
           .map((s, j) => {
             const v = s.values[i]
             if (v == null) return ''
-            return `<text x="${r1(x0 + j * (bw + 2) + bw / 2)}" y="${r1(v >= 0 ? y(v) - 6 : y(v) + 14)}" class="ch-lbl" text-anchor="middle">${esc(fmt(v))}</text>`
+            return `<text x="${r1(x0 + j * (bw + 2) + bw / 2)}" y="${r1(v >= 0 ? y(v) - 6 : y(v) + 14)}" class="ch-lbl" font-size="11.5" font-weight="700" text-anchor="middle">${esc(fmt(v))}</text>`
           })
           .join('')
       }
@@ -136,15 +136,15 @@
     const x = (i) => L + (n === 1 ? (W - L - R) / 2 : ((W - L - R) * i) / (n - 1))
     const y = (v) => T + (H - T - B) * (1 - (v - y0) / (y1 - y0 || 1))
     const grid = ticks
-      .map((t) => `<line x1="${L}" x2="${W - R}" y1="${r1(y(t))}" y2="${r1(y(t))}" class="${t === y0 ? 'ch-zero' : 'ch-grid'}"/><text x="${L - 8}" y="${r1(y(t)) + 4}" class="ch-ax" text-anchor="end">${esc(axisFmt(t))}</text>`)
+      .map((t) => `<line x1="${L}" x2="${W - R}" y1="${r1(y(t))}" y2="${r1(y(t))}" class="${t === y0 ? 'ch-zero' : 'ch-grid'}" stroke="#c7d0dd"/><text x="${L - 8}" y="${r1(y(t)) + 4}" class="ch-ax" fill="#6b7a90" font-size="11" text-anchor="end">${esc(axisFmt(t))}</text>`)
       .join('')
     const step = Math.ceil(n / Math.max(1, Math.floor((W - L - R) / 46)))
-    const xl = labels.map((l, i) => ((i % step === 0 && n - 1 - i >= step) || i === n - 1 ? `<text x="${r1(x(i))}" y="${H - 9}" class="ch-ax" text-anchor="middle">${esc(l)}</text>` : '')).join('')
+    const xl = labels.map((l, i) => ((i % step === 0 && n - 1 - i >= step) || i === n - 1 ? `<text x="${r1(x(i))}" y="${H - 9}" class="ch-ax" fill="#6b7a90" font-size="11" text-anchor="middle">${esc(l)}</text>` : '')).join('')
     // columnas de contacto: el tooltip lista todas las series del período
     const hits = labels
       .map((l, i) => {
         const w = n === 1 ? W - L - R : (W - L - R) / (n - 1)
-        return `<rect x="${r1(x(i) - w / 2)}" y="${T}" width="${r1(w)}" height="${H - T - B}" class="ch-hit"><title>${esc(l + ' · ' + series.map((s) => `${s.name}: ${s.values[i] == null ? '–' : fmt(s.values[i])}`).join(' · '))}</title></rect>`
+        return `<rect x="${r1(x(i) - w / 2)}" y="${T}" width="${r1(w)}" height="${H - T - B}" class="ch-hit" fill="transparent"><title>${esc(l + ' · ' + series.map((s) => `${s.name}: ${s.values[i] == null ? '–' : fmt(s.values[i])}`).join(' · '))}</title></rect>`
       })
       .join('')
     const ends = []
@@ -175,7 +175,7 @@
         if (prev && prev.y - e.y < 13) e.y = prev.y - 13
         shown.push(e)
       }
-      lbl = shown.map((e) => `<text x="${r1(e.x + 9)}" y="${r1(e.y + 4)}" class="ch-lbl">${esc(fmt(e.v))}</text>`).join('')
+      lbl = shown.map((e) => `<text x="${r1(e.x + 9)}" y="${r1(e.y + 4)}" class="ch-lbl" font-size="11.5" font-weight="700">${esc(fmt(e.v))}</text>`).join('')
     }
     return `<svg class="ch" viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(label)}">${grid}${xl}${paths}${lbl}${hits}</svg>`
   }

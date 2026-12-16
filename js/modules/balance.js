@@ -250,7 +250,7 @@
   const mesAx = (ym) => F.MES[+ym.slice(5, 7) - 1] + '-' + ym.slice(2, 4)
   const sg = (v, f) => (Math.abs(v) < 0.5 ? '=' : (v > 0 ? '+' : '−') + f(Math.abs(v)))
   const dpp = (v) => (v == null || Math.abs(v) < 0.0005 ? '=' : (v > 0 ? '+' : '−') + (Math.abs(v) * 100).toLocaleString('es-CL', { maximumFractionDigits: 1 }) + ' pp')
-  const C = { a: 'var(--bi-a)', b: 'var(--bi-b)', neg: 'var(--bi-neg)', ctx: 'var(--bi-ctx)' }
+  const C = { a: 'var(--bi-a, #4f7bc7)', b: 'var(--bi-b, #0f8a6c)', neg: 'var(--bi-neg, #c2410c)', ctx: 'var(--bi-ctx, #dbe3ef)' }
 
   // ---------- informe ----------
   function render(data, u) {
