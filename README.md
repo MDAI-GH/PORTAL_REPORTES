@@ -57,7 +57,8 @@ como *lector* en su primer ingreso; otras cuentas se rechazan (en el portal y en
 1. Crear un proyecto en [supabase.com](https://supabase.com) (región sugerida: São Paulo).
 2. En **SQL Editor**, ejecutar en orden:
    - `supabase/migrations/0001_portal_reportes.sql` (tablas, permisos y función de guardado),
-   - `supabase/migrations/0002_ingreso_microsoft.sql` (solo @mdai.cl, nombre desde Microsoft, editores).
+   - `supabase/migrations/0002_ingreso_microsoft.sql` (solo @mdai.cl, nombre desde Microsoft, editores),
+   - `supabase/migrations/0003_permisos.sql` (permisos explícitos: sin sesión no hay acceso).
 3. Definir quiénes pueden **cargar bases** (editores); el resto solo consulta:
 
    ```sql
