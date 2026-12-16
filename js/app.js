@@ -13,7 +13,6 @@
       sec: 'TESORERÍA',
       items: [
         ['pagos', 'Pagos'],
-        ['proveedores', 'Proveedores'],
         ['notas-cobro', 'Notas de Cobro'],
         ['facturacion', 'Facturación y Cobranza'],
         ['cierre-saldos', 'Cierre de Saldos'],
@@ -23,6 +22,7 @@
       sec: 'CONTABILIDAD',
       items: [
         ['cuentas-relacionadas', 'Cuentas Relacionadas'],
+        ['proveedores', 'Análisis Proveedores'],
         ['anticipo', 'Anticipo'],
         ['aportes', 'Aportes'],
         ['clientes', 'Clientes'],
@@ -567,7 +567,7 @@
       mod.upload === 'history'
         ? 'Suelta aquí uno o varios informes de ' + mod.label
         : mod.upload === 'accounts'
-          ? 'Suelta aquí los Excel de ' + mod.label + ' (uno, dos o los tres)'
+          ? 'Suelta aquí los Excel de ' + mod.label + ' (uno o varios, cada uno de su cuenta)'
           : 'Suelta aquí el Excel de ' + mod.label
     d.hidden = false
   }
