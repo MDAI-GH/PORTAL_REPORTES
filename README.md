@@ -29,7 +29,12 @@ el mes se toma del nombre (`2026_11_…`) y se acumula en el histórico (subir u
 reemplaza). Las columnas se leen por su encabezado (grupo › título › subtítulo), así que un socio
 nuevo en “Estructura Societaria” o columnas desplazadas no rompen la lectura.
 
-- **Informe:** cierre y mes de comparación, filtro por proyecto y unidades (UF / unidades):
+- **Filtros:**
+  - **Período:** último cierre, últimos 3 / 6 / 12 meses, cada trimestre (Q1–Q4) y año cargados, todo el histórico o personalizado (desde / hasta).
+    Los gráficos muestran los meses del período. Las variaciones se miden contra el cierre anterior al inicio; por ejemplo, Q3 2026 se compara contra junio 2026.
+  - **Empresa (inmobiliaria), estado y proyecto,** según el cierre final del período.
+  - **UF / unidades.**
+- **Informe:**
   - indicadores con su variación;
   - ventas netas y escrituras de cada mes (variación contra el cierre anterior);
   - promesas por escriturar y stock disponible;

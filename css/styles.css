@@ -1812,3 +1812,11 @@ button.ch-drow:focus-visible {
 .bi-tb td small.ng {
   color: var(--warn);
 }
+.bi-per {
+  margin: -4px 0 0;
+  font-size: 13px;
+  color: var(--mute);
+}
+.bi-per b {
+  color: var(--ink);
+}

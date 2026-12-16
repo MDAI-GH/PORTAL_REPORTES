@@ -183,6 +183,65 @@
   /** Proyectos en obra: avance físico o financiero bajo 100 % y no cerrados. */
   const enObra = (r) => !/cerrad/i.test(r.estado || '') && ((r.avFis ?? 1) < 0.9995 || (r.avFin ?? 1) < 0.9995)
 
+  // ---------- período ----------
+  const addM = (ym, n) => {
+    const d = new Date(Date.UTC(+ym.slice(0, 4), +ym.slice(5, 7) - 1 + n, 1))
+    return d.getUTCFullYear() + '-' + String(d.getUTCMonth() + 1).padStart(2, '0')
+  }
+  const QN = (ym) => Math.ceil(+ym.slice(5, 7) / 3)
+  /**
+   * Opciones de período según los cierres cargados: rápidos (último cierre, 3/6/12 meses, todo),
+   * trimestres, años y personalizado.
+   */
+  function periodos(meses) {
+    const last = meses[meses.length - 1]
+    if (!last) return []
+    const anos = F.uniq(meses.map((m) => m.slice(0, 4))).sort().reverse()
+    const qs = F.uniq(meses.map((m) => m.slice(0, 4) + '-' + QN(m))).sort().reverse()
+    const rango = (ms) => (ms.length ? `${F.MES[+ms[0].slice(5, 7) - 1]}–${F.MES[+ms[ms.length - 1].slice(5, 7) - 1]}` : '')
+    return [
+      ['Rápidos', [['u1', `Último cierre (${F.mesCorto(last)})`], ['u3', 'Últimos 3 meses'], ['u6', 'Últimos 6 meses'], ['u12', 'Últimos 12 meses'], ['all', 'Todo el histórico']]],
+      [
+        'Trimestres',
+        qs.map((q) => {
+          const [y, n] = q.split('-')
+          const ms = meses.filter((m) => m.slice(0, 4) === y && QN(m) === +n)
+          return ['q:' + q, `Q${n} ${y}` + (ms.length < 3 ? ` (${rango(ms)})` : '')]
+        }),
+      ],
+      [
+        'Años',
+        anos.map((y) => {
+          const ms = meses.filter((m) => m.slice(0, 4) === y)
+          return ['y:' + y, `Año ${y}` + (ms.length < 12 ? ` (${rango(ms)})` : '')]
+        }),
+      ],
+      ['Otro', [['custom', 'Personalizado (desde / hasta)…']]],
+    ]
+  }
+  /**
+   * Ventana del período: meses incluidos, cierre final (mes) y cierre base (el último cargado antes
+   * del inicio), contra el que se miden las variaciones. serie = base + ventana (para los gráficos).
+   */
+  function periodo(meses, per, d1, d2) {
+    const last = meses[meses.length - 1]
+    let win = []
+    if (/^u\d+$/.test(per)) {
+      const from = addM(last, -(+per.slice(1) - 1))
+      win = meses.filter((m) => m >= from)
+    } else if (per === 'all') win = meses.slice()
+    else if (/^q:\d{4}-[1-4]$/.test(per)) win = meses.filter((m) => m.slice(0, 4) === per.slice(2, 6) && QN(m) === +per.slice(7))
+    else if (/^y:\d{4}$/.test(per)) win = meses.filter((m) => m.slice(0, 4) === per.slice(2))
+    else if (per === 'custom') {
+      const a = meses.includes(d1) ? d1 : meses[Math.max(0, meses.length - 6)]
+      const b = meses.includes(d2) ? d2 : last
+      win = meses.filter((m) => m >= (a < b ? a : b) && m <= (a < b ? b : a))
+    }
+    if (!win.length) return periodo(meses, 'u12')
+    const base = meses.filter((m) => m < win[0]).pop() || ''
+    return { win, mes: win[win.length - 1], cmp: base, serie: base ? [base, ...win] : win, desde: win[0] }
+  }
+
   // ---------- formato ----------
   const uf = (v) => 'UF ' + F.int(v)
   const ufAx = (v) => (Math.abs(v) >= 1e6 ? (v / 1e6).toLocaleString('es-CL', { maximumFractionDigits: 1 }) + ' M' : Math.abs(v) >= 1e3 ? F.int(v / 1e3) + ' mil' : F.int(v))
@@ -197,14 +256,18 @@
   function render(data, u) {
     const all = data.rows
     const meses = U.memo(data, 'meses', () => mesesDe(all))
-    const mes = meses.includes(u.mes) ? u.mes : meses[meses.length - 1]
-    const iMes = meses.indexOf(mes)
-    const prevMes = iMes > 0 ? meses[iMes - 1] : ''
-    const cmp = meses.includes(u.cmp) && u.cmp < mes ? u.cmp : prevMes
-    const proys = U.memo(data, 'proys', () => F.uniq(all.filter((r) => r.mes === meses[meses.length - 1]).map((r) => r.proy).concat(all.map((r) => r.proy))))
+    const per = periodo(meses, u.per, u.d1, u.d2)
+    const { mes, cmp, serie } = per
+    // empresa y estado se evalúan con el cierre final del período
+    const finMes = all.filter((r) => r.mes === mes)
+    const emps = F.uniq(finMes.map((r) => r.inm).filter(Boolean)).sort((a, b) => a.localeCompare(b, 'es'))
+    const emp = emps.includes(u.emp) ? u.emp : ''
+    const estados = F.uniq(finMes.map((r) => r.estado).filter(Boolean))
+    const est = estados.includes(u.est) ? u.est : ''
+    const proys = finMes.filter((r) => (!emp || r.inm === emp) && (!est || r.estado === est)).map((r) => r.proy)
     const proy = proys.includes(u.proy) ? u.proy : ''
-    const rows = proy ? all.filter((r) => r.proy === proy) : all
-    const serie = meses.slice(0, iMes + 1)
+    const set = new Set(proy ? [proy] : proys)
+    const rows = all.filter((r) => set.has(r.proy))
     const T = totalMes(rows, mes)
     const P = cmp ? totalMes(rows, cmp) : null
     const isUF = u.unit !== 'un'
@@ -214,18 +277,31 @@
     const dl = (k, f) => (P ? `${Math.abs(T[k] - P[k]) < 0.5 ? 'sin cambio' : sg(T[k] - P[k], f)} vs ${F.mesCorto(cmp)}` : 'sin cierre para comparar')
     const fl = cmp ? flujo(rows, mes, cmp) : null
 
-    const filtros = U.bar([
-      U.field('Cierre', U.select('mes', mes, meses.slice().reverse().map((m) => [m, F.mesLargo(m)]), { all: null }), '0 1 200px'),
-      U.field('Comparar con', U.select('cmp', cmp, meses.slice(0, iMes).reverse().map((m) => [m, F.mesLargo(m)]), { all: null }), '0 1 200px'),
-      U.field('Proyecto', U.select('proy', proy, U.opts(proys), { all: 'Todos los proyectos' }), '1 1 260px'),
-      U.field('Ventas y escrituras en', U.seg('unit', isUF ? 'uf' : 'un', [['uf', 'UF'], ['un', 'Unidades']], 'Ventas y escrituras en')),
-    ])
+    const perVal = u.per || 'u12'
+    const perSel = `<select data-k="per" id="k-per" aria-label="Período">${periodos(meses)
+      .map(([g, ops]) => `<optgroup label="${esc(g)}">${ops.map(([v, l]) => `<option value="${esc(v)}"${v === perVal ? ' selected' : ''}>${esc(l)}</option>`).join('')}</optgroup>`)
+      .join('')}</select>`
+    const mOpts = meses.slice().reverse().map((m) => [m, F.mesLargo(m)])
+    const filtros =
+      U.bar([
+        U.field('Período', perSel, '0 1 240px'),
+        ...(perVal === 'custom'
+          ? [U.field('Desde', U.select('d1', per.desde, mOpts, { all: null }), '0 1 170px'), U.field('Hasta', U.select('d2', mes, mOpts, { all: null }), '0 1 170px')]
+          : []),
+        U.field('Empresa', U.select('emp', emp, U.opts(emps), { all: 'Todas las empresas' }), '1 1 230px'),
+        U.field('Estado', U.select('est', est, U.opts(estados), { all: 'Todos' }), '0 1 190px'),
+        U.field('Proyecto', U.select('proy', proy, U.opts(proys), { all: 'Todos los proyectos' }), '1 1 230px'),
+        U.field('Ventas y escrituras en', U.seg('unit', isUF ? 'uf' : 'un', [['uf', 'UF'], ['un', 'Unidades']], 'Ventas y escrituras en')),
+      ]) +
+      `<p class="bi-per">Período <b>${per.win.length > 1 ? F.mesCorto(per.desde) + ' a ' + F.mesCorto(mes) : F.mesLargo(mes)}</b> (${per.win.length} ${per.win.length === 1 ? 'cierre' : 'cierres'}) · ${
+        cmp ? `variaciones contra el cierre de <b>${F.mesLargo(cmp)}</b>` : 'no hay un cierre anterior para comparar'
+      } · ${set.size} ${set.size === 1 ? 'proyecto' : 'proyectos'}</p>`
 
-    const per = (v) => (Math.abs(v) < 0.5 ? 'sin cambio en el período' : sg(v, F.int) + ' un. en el período')
+    const perTxt = (v) => (Math.abs(v) < 0.5 ? 'sin cambio en el período' : sg(v, F.int) + ' un. en el período')
     const kpis = U.kpis(
       [
-        U.kpi('Ventas totales (UF)', F.int(T.venUF), `${F.int(T.venUn)} un. · ${fl ? per(fl.venUn) : dl('venUF', uf)}`),
-        U.kpi('Escrituradas (UF)', F.int(T.escUF), `${F.int(T.escUn)} un. · ${fl ? per(fl.escUn) : dl('escUF', uf)}`),
+        U.kpi('Ventas totales (UF)', F.int(T.venUF), `${F.int(T.venUn)} un. · ${fl ? perTxt(fl.venUn) : dl('venUF', uf)}`),
+        U.kpi('Escrituradas (UF)', F.int(T.escUF), `${F.int(T.escUn)} un. · ${fl ? perTxt(fl.escUn) : dl('escUF', uf)}`),
         U.kpi('Promesas por escriturar (UF)', F.int(T.promUF), `${F.int(T.promUn)} un. · ${dl('promUn', (v) => F.int(v) + ' un.')}`),
         U.kpi('Deuda vigente (UF)', F.int(T.deuda), `${dl('deuda', uf)} · ${F.pct(T.deuda, T.linea)} de la línea aprobada`, P && T.deuda > P.deuda + 0.5 ? 'warn' : undefined),
         U.kpi('Recaudado (UF)', F.int(T.recaud), `Por recuperar ${uf(T.porRec)}`),
@@ -253,7 +329,7 @@
             label: 'Ventas netas y escrituras por mes',
           }) +
           Charts.legend([{ name: 'Ventas netas del mes', color: C.a }, { name: 'Escrituras del mes', color: C.b }]) +
-          `<p class="note">${F.mesLargo(mes)}: ventas netas <b>${vf(flM[flM.length - 1][vk('ven')])}</b> · escrituras <b>${vf(flM[flM.length - 1][vk('esc')])}</b> · desistimientos ${F.int(flM[flM.length - 1].desUn)} un.</p>`
+          `<p class="note">${flM.length > 1 ? 'Total del período' : F.mesLargo(mes)}: ventas netas <b>${vf(flM.reduce((x, f) => x + f[vk('ven')], 0))}</b> · escrituras <b>${vf(flM.reduce((x, f) => x + f[vk('esc')], 0))}</b> · desistimientos ${F.int(flM.reduce((x, f) => x + f.desUn, 0))} un.</p>`
         : '<p class="note">Se necesitan al menos dos cierres.</p>',
     )
 
@@ -308,8 +384,8 @@
     let refD = cmp
     let varDeuda = cmp ? vars(cmp) : []
     let nota = ''
-    if (cmp && !varDeuda.length && serie[0] < cmp) {
-      refD = serie[0]
+    if (cmp && !varDeuda.length && meses[0] < cmp) {
+      refD = meses[0]
       varDeuda = vars(refD)
       nota = `<p class="note">La deuda no cambió entre ${F.mesLargo(cmp)} y ${F.mesLargo(mes)}; se muestra la variación desde el primer cierre cargado (${F.mesLargo(refD)}).</p>`
     }
@@ -330,7 +406,7 @@
     )
 
     // 5) avance físico vs financiero (líneas por proyecto en obra)
-    const obra = proy ? [proy] : F.uniq(all.filter((r) => r.mes === mes && enObra(r)).map((r) => r.proy))
+    const obra = proy ? [proy] : F.uniq(rows.filter((r) => r.mes === mes && enObra(r)).map((r) => r.proy))
     const avChart = (p, small) => {
       const rs = serie.map((m) => all.find((r) => r.mes === m && r.proy === p))
       const last = rs[rs.length - 1] || {}
@@ -471,7 +547,7 @@
       return p
     },
     merge,
-    calc: { mesDesdeNombre, headers, parse, merge, totalMes, flujo, enObra, mesesDe, FIELDS },
+    calc: { periodos, periodo, addM, mesDesdeNombre, headers, parse, merge, totalMes, flujo, enObra, mesesDe, FIELDS },
     extraMeta(rows) {
       const meses = mesesDe(rows)
       const socios = []
@@ -487,7 +563,7 @@
         html: `Último cierre: <b>${F.mesLargo(b)}</b> · histórico ${F.mesCorto(a)} a ${F.mesCorto(b)} (${ms.length} ${ms.length === 1 ? 'cierre' : 'cierres'}) · cargada ${F.fechaHora(meta.cargado)}`,
       }
     },
-    report: { init: () => ({ mes: '', cmp: '', proy: '', unit: 'uf' }), render },
+    report: { init: () => ({ per: 'u12', d1: '', d2: '', emp: '', est: '', proy: '', unit: 'uf' }), render },
     base: {
       prep(rows, meta) {
         syncSocios((meta.extra && meta.extra.socios) || F.uniq(rows.flatMap((r) => Object.keys(r.soc || {}))))

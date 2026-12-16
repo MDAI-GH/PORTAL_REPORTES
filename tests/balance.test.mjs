@@ -33,6 +33,45 @@ function hoja(socios, proyectos) {
   return [[], g, t, s, ...proyectos]
 }
 
+describe('Balance Inmobiliario · períodos', () => {
+  const { periodo, periodos } = M.calc
+  const MS = ['2025-07', '2025-08', '2025-09', '2025-10', '2025-11', '2025-12', '2026-01', '2026-02', '2026-03', '2026-04', '2026-05', '2026-06', '2026-07', '2026-08', '2026-09', '2026-10', '2026-11']
+  const P = (per, d1, d2) => plain(periodo(MS, per, d1, d2))
+  it('último cierre y últimos N meses, comparados con el cierre anterior al inicio', () => {
+    assert.deepEqual(P('u1').win, ['2026-11'])
+    assert.equal(P('u1').cmp, '2026-10')
+    assert.deepEqual(P('u3').win, ['2026-09', '2026-10', '2026-11'])
+    assert.equal(P('u3').cmp, '2026-08')
+    assert.equal(P('u12').desde, '2025-12')
+    assert.equal(P('u12').cmp, '2025-11')
+    assert.deepEqual(P('u3').serie, ['2026-08', '2026-09', '2026-10', '2026-11'])
+  })
+  it('trimestres y años: Q3 2026 se compara con junio; 2025 parte en julio sin cierre previo', () => {
+    assert.deepEqual(P('q:2026-3').win, ['2026-07', '2026-08', '2026-09'])
+    assert.equal(P('q:2026-3').cmp, '2026-06')
+    assert.deepEqual(P('q:2026-4').win, ['2026-10', '2026-11'])
+    assert.equal(P('y:2026').win.length, 11)
+    assert.equal(P('y:2026').cmp, '2025-12')
+    assert.equal(P('y:2025').cmp, '')
+    assert.equal(P('all').win.length, 17)
+  })
+  it('personalizado (en cualquier orden) y período inválido → últimos 12 meses', () => {
+    assert.deepEqual(P('custom', '2026-05', '2026-03').win, ['2026-03', '2026-04', '2026-05'])
+    assert.equal(P('custom', '2026-03', '2026-05').cmp, '2026-02')
+    assert.equal(P('q:2024-1').desde, '2025-12')
+  })
+  it('las opciones listan trimestres y años cargados, marcando los incompletos', () => {
+    const o = plain(periodos(MS))
+    const all = o.flatMap((g) => g[1])
+    const lab = (v) => (all.find((x) => x[0] === v) || [])[1]
+    assert.equal(lab('q:2026-1'), 'Q1 2026')
+    assert.equal(lab('q:2026-4'), 'Q4 2026 (oct–nov)')
+    assert.equal(lab('y:2025'), 'Año 2025 (jul–dic)')
+    assert.equal(lab('y:2026'), 'Año 2026 (ene–nov)')
+    assert.equal(lab('u1'), 'Último cierre (nov-2026)')
+  })
+})
+
 describe('Balance Inmobiliario · lectura', () => {
   it('está en Finanzas y acumula cierres mensuales', () => {
     assert.equal(M.section, 'FINANZAS')
@@ -131,7 +170,13 @@ describe('Balance Inmobiliario · cifras de control (17 cierres jul-2025 a nov-2
     const html = M.report.render(ds, M.report.init())
     for (const t of ['Ventas netas y escrituras por mes', 'Deuda vigente por mes', 'Avance físico vs avance financiero de obra', 'Cuadro comparativo por proyecto']) assert.match(html, new RegExp(t))
     assert.match(html, /5\.917\.777/)
-    for (const u of [{ proy: 'Cumbres' }, { mes: '2025-07' }, { mes: '2026-03', cmp: '2025-12', unit: 'un' }]) assert.ok(M.report.render(ds, { ...M.report.init(), ...u }).length > 5000)
+    for (const u of [{ proy: 'Cumbres' }, { per: 'q:2026-3' }, { per: 'y:2025' }, { per: 'custom', d1: '2025-12', d2: '2026-03', unit: 'un' }, { emp: 'Inmobiliaria Cumbres SpA' }, { est: 'Escriturando', per: 'u3' }])
+      assert.ok(M.report.render(ds, { ...M.report.init(), ...u }).length > 5000, JSON.stringify(u))
+    // empresa: solo sus proyectos; período: variación contra el cierre previo al inicio
+    const hE = M.report.render(ds, { ...M.report.init(), emp: 'Inmobiliaria Cumbres SpA' })
+    assert.match(hE, /1 proyecto</)
+    const hQ = M.report.render(ds, { ...M.report.init(), per: 'q:2026-3' })
+    assert.match(hQ, /variaciones contra el cierre de <b>Junio 2026/)
     M.base.prep(ds.rows, ds.meta)
     const labels = M.base.columns.map((c) => c.label)
     assert.equal(labels[0], 'Mes de cierre')
