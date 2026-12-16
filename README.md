@@ -13,13 +13,31 @@ se carga desde CDN solo si está configurado. Tema claro/oscuro con variables CS
 
 | Menú | Archivo JS | Excel | Carga |
 |---|---|---|---|
-| Tesorería › Proveedores | `js/modules/proveedores.js` | `Informe_Proveedores_dd.mm.xlsx` (hoja “Cuenta corriente”) | un archivo |
 | Tesorería › Pagos | `js/modules/pagos.js` | `Registro_Pagos_*.xlsx` (hoja “Informe Pago”) | un archivo |
 | Contabilidad › Cuentas Relacionadas | `js/modules/cuentas-relacionadas.js` | `110712_al_dd.mm.xlsx`, `210502_…`, `210503_…` | 1 a 3 archivos; cada uno reemplaza solo su cuenta |
+| Contabilidad › Análisis Proveedores | `js/modules/proveedores.js` | `210401_al_dd-mm.xlsx` (Proveedores), `110702_…` (Anticipo proveedores), `210302_…` (Honorarios por pagar), `110707_…` (Anticipo honorarios) | 1 a 4 archivos, por separado; cada uno reemplaza solo su cuenta |
 | Tesorería › Facturación y Cobranza | `js/modules/facturacion.js` | `Contratos_Ltda_V*.xlsm` (hoja “Base”) | un archivo |
 | Tesorería › Cierre de Saldos | `js/modules/cierre-saldos.js` | `NN._Informe_de_Cierre_Saldos_<Mes>_<Año>.xlsx` | varios archivos; histórico acumulativo |
 
 Los demás ítems del menú muestran “Pronto”.
+
+### Análisis Proveedores
+
+Reúne toda obligación con terceros con documento tributario. Proveedores (factura, 210401) y
+honorarios (boleta, 210302) tienen la misma naturaleza; se separan porque el documento es distinto.
+Los anticipos (110702 y 110707) son fondos entregados antes del documento y rebajan la deuda:
+**deuda neta = deuda documentada − anticipos**. El informe muestra:
+
+- Neteo por cuenta (cada cuenta por pagar con su anticipo) y por empresa.
+- Análisis por tercero (empresa + RUT: un anticipo solo rebaja la deuda en la misma empresa), con su situación:
+  - **Anticipo por aplicar**: hay anticipo y documento por pagar → conciliar.
+  - **Anticipo sin documento**: hay anticipo y no hay documento → solicitar el documento tributario.
+  - **Revisar clasificación**: el anticipo está en proveedores y el documento en honorarios (o al revés) → reclasificar.
+  - **Saldo a favor**: la cuenta por pagar queda con saldo deudor (NC o pago en exceso sin aplicar).
+  - **Solo deuda**.
+- Antigüedad de la deuda (vencimiento o emisión) y de los anticipos (desde la entrega).
+
+La Base de datos muestra los documentos tal como vienen de Manager, con la columna Cuenta.
 
 ## Abrir en local
 
@@ -141,7 +159,7 @@ Excel se lee con `raw: true` (sin `cellDates`) y las fechas seriales se conviert
 
 | Módulo | Resultado |
 |---|---|
-| Proveedores | 349 documentos; deuda $3.469.980.946 (= fila Total del ERP) ✔ |
+| Análisis Proveedores | 1.272 documentos; 210401 $5.138.578.710; 110702 $2.606.215.792; 210302 $42.255.067; 110707 $12.734.863; deuda neta $2.561.883.122; 3 anticipos a revisar clasificación ✔ |
 | Cuentas Relacionadas | 2.530 documentos; 110712 $10.930.903.459; 210502 −$8.479.595.236; 210503 −$6.565.166.360; neta −$4.113.858.137 ✔ |
 | Facturación y Cobranza | 412 cuotas; contrato UF 97.649,10; cobrado 31.822,10; por vencer 50.037,72; vencido 15.789,28; NV 36.389,03; facturado 26.445,76 ✔ (ver nota) |
 | Cierre de Saldos | nov-2026 $2.079.711.720 (Gestoras $92.448.125; Inmobiliarias $1.987.263.595); UF 50.186,23; US$ 2.012.066; var. −$266.695.295 (−11,4 %); ago-2026 $3.347.663.884 ✔ |
