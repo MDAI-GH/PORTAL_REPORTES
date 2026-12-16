@@ -10,8 +10,8 @@
  */
 window.MDA_CONFIG = {
   supabaseUrl: 'https://zweixscjzgmhakcrxjbk.supabase.co',
-  // Pendiente: clave pública anon / publishable (Supabase → Project Settings → API). Mientras esté vacía, modo local.
-  supabaseAnonKey: '',
+  // Clave pública (publishable / anon). Nunca poner aquí la clave secret / service_role.
+  supabaseAnonKey: 'sb_publishable_WDfmX8nPuFmYOoSVRgESKA_ofUO7OfU',
   // Forma de ingreso: 'microsoft' (cuentas Microsoft 365 / Entra ID de la empresa) o 'correo' (enlace mágico).
   ingreso: 'microsoft',
   // Dominio de correo permitido. Se valida también en la base de datos.
