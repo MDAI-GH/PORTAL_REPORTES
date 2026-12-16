@@ -73,8 +73,8 @@ describe('Balance Inmobiliario · períodos', () => {
 })
 
 describe('Balance Inmobiliario · lectura', () => {
-  it('está en Finanzas y acumula cierres mensuales', () => {
-    assert.equal(M.section, 'FINANZAS')
+  it('está en Control de Gestión y acumula cierres mensuales', () => {
+    assert.equal(M.section, 'CONTROL DE GESTIÓN')
     assert.equal(M.upload, 'history')
     assert.equal(M.label, 'Balance Inmobiliario')
   })

@@ -536,7 +536,7 @@
   MDA.registerModule({
     id: 'balance',
     label: 'Balance Inmobiliario',
-    section: 'FINANZAS',
+    section: 'CONTROL DE GESTIÓN',
     hint: 'Sube uno o varios cierres mensuales del Balance Inmobiliario (AAAA_MM_Balance_Inmobiliario_MDA_Bancos.xlsx). El mes se toma del nombre del archivo; un mes que ya existe se reemplaza.',
     upload: 'history',
     parse(wb, fileName) {
