@@ -18,6 +18,7 @@ se carga desde CDN solo si está configurado. Tema claro/oscuro con variables CS
 | Contabilidad › Análisis Proveedores | `js/modules/proveedores.js` | `210401_al_dd-mm.xlsx` (Proveedores), `110702_…` (Anticipo proveedores), `210302_…` (Honorarios por pagar), `110707_…` (Anticipo honorarios) | 1 a 4 archivos, por separado; cada uno reemplaza solo su cuenta |
 | Tesorería › Facturación y Cobranza | `js/modules/facturacion.js` | `Contratos_Ltda_V*.xlsm` (hoja “Base”) | un archivo |
 | Tesorería › Cierre de Saldos | `js/modules/cierre-saldos.js` | `NN._Informe_de_Cierre_Saldos_<Mes>_<Año>.xlsx` | varios archivos; histórico acumulativo |
+| Finanzas › Garantías | `js/modules/garantias.js` | `NN.-_Informe_Garantías_AAAA.xlsx` (hoja “POLIZAS”: tablas VIGENTES y EN GESTION) | un archivo; reemplaza la base. La base es el historial completo (una línea por endoso, numeradas por garantía); el informe muestra lo vigente |
 | Control de Gestión › Balance Inmobiliario | `js/modules/balance.js` | `AAAA_MM_Balance_Inmobiliario_MDA_Bancos.xlsx` (hoja “Balance Inmobiliario”) | uno o varios cierres; histórico mensual (el mes sale del nombre) |
 | Control de Gestión › Informe de Ventas | `js/modules/ventas.js` | `AA.MM.DD_Informe_Ventas.xlsm` (hoja “Resumen”, valores calculados) | un archivo diario; reemplaza al anterior. Sin pestaña de base de datos (módulo sin `base`) |
 
@@ -191,6 +192,7 @@ Excel se lee con `raw: true` (sin `cellDates`) y las fechas seriales se conviert
 | Cierre de Saldos | nov-2026 $2.079.711.720 (Gestoras $92.448.125; Inmobiliarias $1.987.263.595); UF 50.186,23; US$ 2.012.066; var. −$266.695.295 (−11,4 %); ago-2026 $3.347.663.884 ✔ |
 | Balance Inmobiliario | 17 cierres jul-2025 a nov-2026; nov-2026: ventas UF 5.917.777, escrituradas 2.759 un., promesas 112 un., stock 308 un., deuda UF 88.025 (jul-2025: UF 527.377) ✔ |
 | Informe de Ventas | 26.12.16 (informe al 15/12/2026): stock inicial 1.040, vendidas 509, reservas 5, pre reservas 9, stock final 531; viviendas 654 / 346 / 308; 4 proyectos; 15 días en el gráfico ✔ |
+| Garantías | 66 líneas de historial, 31 garantías; 9 vigentes por UF 87.530 (crédito de enlace 74.100; fiel cumplimiento 13.430; Avla 44.340); en gestión UF 352.179,6 ✔ |
 | Pagos | ver nota |
 
 **Notas**
